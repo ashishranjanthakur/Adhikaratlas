@@ -1,0 +1,114 @@
+{
+  "villages": {
+    "Bamhani": {
+      "state": "Madhya Pradesh",
+      "district": "Mandla", 
+      "tehsil": "Bichhiya",
+      "coords": [[22.5981, 80.3645], [22.6023, 80.3645], [22.6023, 80.3712], [22.5981, 80.3712]],
+      "center": [22.6002, 80.3678],
+      "water_index": 0.28,
+      "forest_cover": 0.73,
+      "total_area_ha": 847.3,
+      "population": 1247,
+      "tribal_households": 89,
+      "total_households": 156
+    },
+    "Karanjia": {
+      "state": "Madhya Pradesh", 
+      "district": "Mandla",
+      "tehsil": "Bichhiya",
+      "coords": [[22.6145, 80.4123], [22.6201, 80.4123], [22.6201, 80.4198], [22.6145, 80.4198]], 
+      "center": [22.6173, 80.4160],
+      "water_index": 0.31,
+      "forest_cover": 0.68,
+      "total_area_ha": 692.1,
+      "population": 986,
+      "tribal_households": 67,
+      "total_households": 134
+    },
+    "Kutingia": {
+      "state": "Odisha",
+      "district": "Kandhamal",
+      "tehsil": "Tikabali",
+      "coords": [[20.0923, 84.2567], [20.0987, 84.2567], [20.0987, 84.2643], [20.0923, 84.2643]],
+      "center": [20.0955, 84.2605],
+      "water_index": 0.25,
+      "forest_cover": 0.81,
+      "total_area_ha": 1247.8,
+      "population": 1456,
+      "tribal_households": 234,
+      "total_households": 287
+    },
+    "Indravelli": {
+      "state": "Telangana",
+      "district": "Kumram Bheem Asifabad",
+      "tehsil": "Sirpur (T)",
+      "coords": [[19.0012, 78.5234], [19.0089, 78.5234], [19.0089, 78.5312], [19.0012, 78.5312]],
+      "center": [19.0050, 78.5273],
+      "water_index": 0.28,
+      "forest_cover": 0.59,
+      "total_area_ha": 1156.7,
+      "population": 2134,
+      "tribal_households": 412,
+      "total_households": 567
+    }
+  },
+  "parcels": [
+    {
+      "id": "MP/MDL/BAM/001",
+      "holder": "Ramesh Kumar Gond",
+      "claim": "IFR",
+      "area": 2.5,
+      "village": "Bamhani",
+      "coords": [[22.5995, 80.3658], [22.5998, 80.3658], [22.5998, 80.3665], [22.5995, 80.3665]],
+      "status": "Title Distributed",
+      "crops": ["Paddy", "Maize", "Vegetables"]
+    },
+    {
+      "id": "MP/MDL/KAR/001",
+      "holder": "Bharat Singh Korku",
+      "claim": "IFR",
+      "area": 3.0,
+      "village": "Karanjia",
+      "coords": [[22.6158, 80.4135], [22.6162, 80.4135], [22.6162, 80.4142], [22.6158, 80.4142]],
+      "status": "Title Distributed",
+      "crops": ["Paddy", "Sugarcane", "Wheat"]
+    },
+    {
+      "id": "OR/KDM/KUT/001",
+      "holder": "Laxmi Mallick",
+      "claim": "IFR",
+      "area": 1.5,
+      "village": "Kutingia",
+      "coords": [[20.0935, 84.2578], [20.0938, 84.2578], [20.0938, 84.2583], [20.0935, 84.2583]],
+      "status": "Title Distributed",
+      "crops": ["Finger Millet", "Niger", "Turmeric"]
+    },
+    {
+      "id": "TG/ASF/IND/001",
+      "holder": "Laxmi Bai Koya",
+      "claim": "IFR",
+      "area": 1.8,
+      "village": "Indravelli",
+      "coords": [[19.0025, 78.5245], [19.0028, 78.5245], [19.0028, 78.5250], [19.0025, 78.5250]],
+      "status": "Title Distributed",
+      "crops": ["Cotton", "Red Gram", "Jowar"]
+    }
+  ],
+  "assets": [
+    {"type": "forest", "village": "Bamhani", "name": "Sal Mixed Forest", "coords": [22.5990, 80.3695], "area": 67.8},
+    {"type": "water", "village": "Bamhani", "name": "Community Pond", "coords": [22.6008, 80.3672], "area": 0.8},
+    {"type": "agri", "village": "Bamhani", "name": "Kharif Fields", "coords": [22.5992, 80.3662], "area": 23.4},
+    {"type": "forest", "village": "Karanjia", "name": "Bamboo Grove", "coords": [22.6180, 80.4170], "area": 45.2},
+    {"type": "water", "village": "Karanjia", "name": "Check Dam", "coords": [22.6175, 80.4155], "area": 1.2},
+    {"type": "forest", "village": "Kutingia", "name": "Reserved Forest", "coords": [20.0965, 84.2615], "area": 89.3},
+    {"type": "water", "village": "Kutingia", "name": "Mountain Stream", "coords": [20.0945, 84.2590], "area": 0.3},
+    {"type": "forest", "village": "Indravelli", "name": "Teak Plantation", "coords": [19.0055, 78.5280], "area": 78.9},
+    {"type": "water", "village": "Indravelli", "name": "Village Tank", "coords": [19.0045, 78.5265], "area": 2.1}
+  ],
+  "states": {
+    "Madhya Pradesh": ["Bamhani", "Karanjia"],
+    "Odisha": ["Kutingia"],
+    "Telangana": ["Indravelli"]
+  }
+}

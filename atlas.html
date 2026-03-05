@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FRA Atlas – WebGIS + DSS</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <style>
+    body,html {margin:0;padding:0;height:80%;background-color: #000;}
+    #map {height:100vh; width:100vw; margin-top: 70px;background-color: #000;}
+    nav {
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+    #controls {
+      position:fixed;top:90px;left:50px;z-index:1000;
+      background:rgb(21, 0, 0)/95;backdrop-filter:blur(16px);padding:20px;width:320px;
+      border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,0.2);
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      border: 1px solid rgba(20, 20, 20, 0.2);
+      max-height: calc(100vh - 140px);
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+    /* Smooth, slim scrollbar */
+    #controls::-webkit-scrollbar { width: 8px; }
+    #controls::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.25); border-radius: 8px; }
+    #controls::-webkit-scrollbar-track { background: transparent; }
+    .btn {
+      background: linear-gradient(135deg, #2E8B57, #228B22);
+      color: rgb(17, 1, 1); padding: 8px 16px; border: none; border-radius: 6px; 
+      cursor: pointer; font-weight: 600; transition: all 0.3s ease;
+    }
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(19, 19, 19, 0.3); }
+    select, input { padding: 8px; border: 2px solid #110101; border-radius: 6px; width: 100%; margin: 5px 0; }
+    #dssBox { background: #dbdfe2; padding: 12px; border-radius: 8px; margin: 10px 0; min-height: 60px; }
+    .legend { position:fixed; bottom:20px; left:20px; background:rgb(17, 16, 16)/95; backdrop-filter:blur(16px); padding:12px; border-radius:8px; box-shadow:0 4px 16px rgba(0,0,0,0.15); z-index:1000; border: 1px solid rgba(255,255,255,0.2); }
+  </style>
+</head>
+<body>
+  <!-- Navigation -->
+  <nav class="fixed top-0 w-full bg-black/90 backdrop-blur-md shadow-lg z-50 px-6 py-4 border-b border-black-800">
+    <div class="flex justify-between items-center">
+      <div class="font-bold text-xl text-green-400 flex items-center gap-2">
+        <div class="w-6 h-6 bg-green-600 rounded-full flex items-center justify-center">
+          <span class="text-white text-sm font-bold">A</span>
+        </div>
+        AdhikarAtlas
+      </div>
+      <div class="flex space-x-3">
+        <a href="landing.html" class="text-gray-300 hover:text-green-400 font-semibold transition-colors flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-green-800" data-en="Home" data-hi="होम">
+          <div class="w-6 h-6 bg-green-600 text-green-400 rounded-full flex items-center justify-center text-xs font-bold">H</div>
+          Home
+        </a>
+        <a href="dashboard.html" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-all shadow-lg hover:shadow-xl flex items-center gap-2 font-semibold" data-en="Dashboard" data-hi="डैशबोर्ड">
+          <div class="w-6 h-6 bg-blue-500 text-white rounded-full flex items-center justify-center text-xs font-bold">D</div>
+          Dashboard
+        </a>
+        <a href="atlas.html" class="bg-green-600 text-white px-4 py-2 rounded-lg shadow-lg flex items-center gap-2 font-semibold ring-2 ring-green-400" data-en="Atlas" data-hi="एटलस">
+          <div class="w-6 h-6 bg-green-600 text-white rounded-full flex items-center justify-center text-xs font-bold">A</div>
+          Atlas
+        </a>
+        
+        <!-- Language Toggle -->
+        <button id="langToggle" class="bg-black text-white px-4 py-2 rounded-lg 
+         hover:bg-gray-800 transition-all duration-300 font-semibold 
+         flex items-center gap-2 shadow-lg hover:shadow-xl transform hover:scale-105 
+         border border-gray-600/50">
+          <span class="text-lg">🇮🇳</span>
+          <span id="langText" class="font-bold">हिंदी</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Map -->
+  <div id="map"></div>
+
+  <!-- Controls -->
+  <div id="controls" class="bg-black/70 backdrop-blur-md p-5 rounded-xl shadow-lg border border-black-800 text-black-200">
+    <h2 class="text-lg font-bold text-green-400 mb-3 flex items-center gap-2" data-en="FRA Atlas" data-hi="FRA एटलस">
+      <div class="w-5 h-5 bg-green-600 rounded flex items-center justify-center">
+        <span class="text-white text-xs font-bold">F</span>
+      </div>
+      FRA Atlas
+    </h2>
+    
+    <label class="block text-sm font-semibold text-black-300 mb-1" data-en="Select State:" data-hi="राज्य चुनें:">Select State:</label>
+    <select id="stateSelect" class="w-full bg-black-900/80 border border-black-700 text-black-200 focus:ring-green-500">
+      <option value="" data-en="Select State" data-hi="राज्य चुनें">Select State</option>
+      <option value="Madhya Pradesh">Madhya Pradesh</option>
+      <option value="Odisha">Odisha</option>
+      <option value="Telangana">Telangana</option>
+    </select>
+
+    <label class="block text-sm font-semibold text-black-300 mb-1 mt-3" data-en="Select Village:" data-hi="गांव चुनें:">Select Village:</label>
+    <select id="villageSelect" class="w-full bg-black-900/80 border border-black-700 text-black-200 focus:ring-green-500">
+      <option value="" data-en="Select Village" data-hi="गांव चुनें">Select Village</option>
+    </select>
+
+    <div id="dssBox" class="text-sm mt-3 bg-white-900/70 border border-white-700 rounded p-2 text-white-300">
+      <div class="text-white-600" data-en="Select a village to see DSS recommendations" data-hi="DSS सिफारिशें देखने के लिए एक गांव चुनें">Select a village to see DSS recommendations</div>
+    </div>
+    <div id="dssEnriched" class="mt-2 bg-white rounded p-3 shadow text-sm text-gray-900" style="display:none;"></div>
+    <div id="dssLLM" class="mt-2 bg-yellow-50 rounded p-3 shadow text-sm text-yellow-900" style="display:none;"></div>
+
+    <div class="mt-4 border-t border-gray-700 pt-4">
+      <label class="block text-sm font-semibold text-black-300 mb-2 flex items-center gap-2" data-en="Upload FRA Patta:" data-hi="FRA पट्टा अपलोड करें:">
+        <span class="text-blue-400 font-bold">↑</span> Upload FRA Patta:
+      </label>
+      <input type="file" id="pattaFile" accept=".pdf,.docx,.txt,image/*" class="text-sm w-full bg-gray-800/80 border border-gray-700 rounded p-2 mb-2">
+      <button onclick="uploadPatta()" class="btn w-full flex items-center justify-center gap-2" data-en="Upload & Extract" data-hi="अपलोड और निकालें">
+        <span class="font-bold">↑</span> Upload & Extract
+      </button>
+      
+      <!-- Upload Result Display -->
+      <div id="uploadResult" class="mt-3 p-3 rounded-lg" style="display:none;">
+        <div id="uploadStatus" class="font-semibold mb-2"></div>
+        <div id="uploadDetails" class="text-xs space-y-1"></div>
+      </div>
+      
+      <!-- Sample Files Info -->
+      <div class="mt-3 p-2 bg-blue-50 rounded text-xs">
+        <div class="font-semibold text-blue-900 mb-1 flex items-center gap-1" data-en="Sample Files:" data-hi="नमूना फाइलें:">
+          <span class="text-sm">F</span> Sample Files:
+        </div>
+        <div class="text-blue-700" data-en="Try: sample_patta_bamhani.txt or sample_patta_kutingia.txt" data-hi="कोशिश करें: sample_patta_bamhani.txt या sample_patta_kutingia.txt">Try: sample_patta_bamhani.txt or sample_patta_kutingia.txt</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Legend -->
+  <div class="legend">
+    <div class="text-sm font-bold mb-2" data-en="Legend:" data-hi="चिह्न:">Legend:</div>
+    <div class="text-xs space-y-1">
+      <div><span class="inline-block w-3 h-3 bg-green-500 rounded-full mr-2"></span><span data-en="Forest" data-hi="वन">Forest</span></div>
+      <div><span class="inline-block w-3 h-3 bg-blue-500 rounded-full mr-2"></span><span data-en="Water" data-hi="पानी">Water</span></div>
+      <div><span class="inline-block w-3 h-3 bg-yellow-500 rounded-full mr-2"></span><span data-en="Agriculture" data-hi="कृषि">Agriculture</span></div>
+      <div><span class="inline-block w-3 h-3 bg-red-500 rounded-full mr-2"></span><span data-en="FRA Claims" data-hi="FRA दावे">FRA Claims</span></div>
+    </div>
+  </div>
+
+  <script>
+    // Initialize map
+    const map = L.map('map').setView([20.5937, 78.9629], 5);
+    
+    // Add satellite tiles
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      attribution: 'Esri World Imagery'
+    }).addTo(map);
+
+    // Add labels
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png', {
+      attribution: 'CARTO',
+      subdomains: 'abcd',
+      pane: 'overlayPane'
+    }).addTo(map);
+
+    // Data storage
+    let realData = null;
+    let villageLayer = L.layerGroup().addTo(map);
+    let parcelLayer = L.layerGroup().addTo(map);
+    let assetLayer = L.layerGroup().addTo(map);
+
+    // Load data
+    async function loadData() {
+      try {
+        const response = await fetch('real_data.json');
+        realData = await response.json();
+        console.log('✓ Real data loaded:', realData);
+        populateStateDropdown();
+      } catch (error) {
+        console.error('✗ Could not load real data:', error);
+        // Use fallback data
+        realData = {
+          villages: {
+            "Bamhani": {
+              state: "Madhya Pradesh",
+              district: "Mandla",
+              coords: [[22.5981, 80.3645], [22.6023, 80.3645], [22.6023, 80.3712], [22.5981, 80.3712]],
+              center: [22.6002, 80.3678],
+              population: 1247,
+              tribal_households: 89,
+              forest_cover: 0.73
+            }
+          },
+          parcels: [{
+            holder: "Ramesh Kumar Gond",
+            claim: "IFR",
+            area: 2.5,
+            village: "Bamhani",
+            coords: [[22.5995, 80.3658], [22.5998, 80.3658], [22.5998, 80.3665], [22.5995, 80.3665]]
+          }],
+          states: {"Madhya Pradesh": ["Bamhani"]}
+        };
+        populateStateDropdown();
+      }
+    }
+
+    function populateStateDropdown() {
+      // States are already in the HTML
+    }
+
+    // State selection handler
+    document.getElementById('stateSelect').addEventListener('change', function() {
+      const state = this.value;
+      const villageSelect = document.getElementById('villageSelect');
+      
+      if (state && realData.states[state]) {
+        villageSelect.innerHTML = '<option value="">Select Village</option>';
+        realData.states[state].forEach(village => {
+          villageSelect.innerHTML += `<option value="${village}">${village}</option>`;
+        });
+        
+        // Fly to state
+        const stateCenters = {
+          'Madhya Pradesh': [23.5, 78.7],
+          'Odisha': [20.95, 85.09],
+          'Telangana': [18.12, 79.19]
+        };
+        if (stateCenters[state]) {
+          map.flyTo(stateCenters[state], 7, {animate: true, duration: 1.0});
+        }
+      } else {
+        villageSelect.innerHTML = '<option value="">Select Village</option>';
+      }
+    });
+
+    // Village selection handler
+    document.getElementById('villageSelect').addEventListener('change', function() {
+      const village = this.value;
+      if (village && realData.villages[village]) {
+        const villageData = realData.villages[village];
+        
+        // Fly to village
+        if (villageData.center) {
+          map.flyTo(villageData.center, 13, {animate: true, duration: 1.0});
+        }
+        
+        // Draw village and parcels
+        drawVillage(village);
+        drawParcels(village);
+        drawAssets(village);
+        showDSS(village);
+      }
+    });
+
+    function drawVillage(villageName) {
+      villageLayer.clearLayers();
+      const village = realData.villages[villageName];
+      if (!village) return;
+
+      const polygon = L.polygon(village.coords, {
+        color: '#2563eb',
+        weight: 3,
+        fillColor: '#dbeafe',
+        fillOpacity: 0.3
+      }).addTo(villageLayer);
+
+      const center = village.center || polygon.getBounds().getCenter();
+      L.marker(center, {
+        icon: L.divIcon({
+          className: '',
+          html: `<div style="background: #1e40af; color: black; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: bold;">${villageName}</div>`
+        })
+      }).addTo(villageLayer);
+
+      polygon.bindPopup(`
+        <div class="p-3">
+          <h3 class="font-bold text-lg">${villageName}</h3>
+          <p><strong>State:</strong> ${village.state}</p>
+          <p><strong>District:</strong> ${village.district}</p>
+          <p><strong>Population:</strong> ${village.population}</p>
+          <p><strong>Tribal HHs:</strong> ${village.tribal_households}</p>
+          <p><strong>Forest Cover:</strong> ${(village.forest_cover * 100).toFixed(0)}%</p>
+        </div>
+      `);
+    }
+
+    function drawParcels(villageName) {
+      parcelLayer.clearLayers();
+      const parcels = realData.parcels.filter(p => p.village === villageName);
+      
+      parcels.forEach(parcel => {
+        const polygon = L.polygon(parcel.coords, {
+          color: '#dc2626',
+          weight: 2,
+          fillColor: '#fecaca',
+          fillOpacity: 0.6
+        }).addTo(parcelLayer);
+
+        polygon.bindPopup(`
+          <div class="p-3">
+            <h4 class="font-bold">${parcel.holder}</h4>
+            <p><strong>Type:</strong> ${parcel.claim}</p>
+            <p><strong>Area:</strong> ${parcel.area} acres</p>
+            <p><strong>Status:</strong> ${parcel.status}</p>
+            ${parcel.crops ? `<p><strong>Crops:</strong> ${parcel.crops.join(', ')}</p>` : ''}
+          </div>
+        `);
+
+        polygon.on('click', () => showParcelDSS(parcel));
+      });
+    }
+
+    function drawAssets(villageName) {
+      assetLayer.clearLayers();
+      const assets = realData.assets.filter(a => a.village === villageName);
+      
+      assets.forEach(asset => {
+        let color = '#10b981'; // green for forest
+        if (asset.type === 'water') color = '#3b82f6'; // blue
+        if (asset.type === 'agri') color = '#f59e0b'; // yellow
+
+        const marker = L.circleMarker(asset.coords, {
+          color: color,
+          fillColor: color,
+          fillOpacity: 0.7,
+          radius: 8
+        }).addTo(assetLayer);
+
+        marker.bindPopup(`
+          <div class="p-3">
+            <h4 class="font-bold">${asset.name}</h4>
+            <p><strong>Type:</strong> ${asset.type}</p>
+            <p><strong>Area:</strong> ${asset.area} ha</p>
+          </div>
+        `);
+      });
+    }
+
+    async function showDSS(village) {
+      try {
+        const villageData = realData.villages[village];
+        const response = await fetch('http://localhost:5001/dss', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            area: "2 acres",
+            water_index: villageData.water_index || 0.3,
+            village: village,
+            type: "IFR",
+            tribal: true
+          })
+        });
+        
+        const data = await response.json();
+        document.getElementById('dssBox').innerHTML = `
+          <div class="font-semibold text-blue-900 mb-2">${village} - DSS Recommendations:</div>
+          <div class="text-xs space-y-1">
+            ${data.recommendations ? data.recommendations.map(r => `<div>• ${r}</div>`).join('') : '<div>No recommendations available</div>'}
+          </div>
+        `;
+        renderEnriched(data);
+        renderLLM(data);
+      } catch (error) {
+        document.getElementById('dssBox').innerHTML = `
+          <div class="font-semibold text-blue-900 mb-1">${village}</div>
+          <div class="text-xs text-red-600">Could not load DSS recommendations</div>
+        `;
+      }
+    }
+
+    async function showParcelDSS(parcel) {
+      try {
+        const response = await fetch('http://localhost:5001/dss', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            area: parcel.area + " acres",
+            water_index: 0.25,
+            village: parcel.village,
+            type: parcel.claim,
+            tribal: true
+          })
+        });
+        
+        const data = await response.json();
+        document.getElementById('dssBox').innerHTML = `
+          <div class="font-semibold text-blue-900 mb-2">${parcel.holder} - Recommendations:</div>
+          <div class="text-xs space-y-1">
+            ${data.recommendations ? data.recommendations.map(r => `<div>• ${r}</div>`).join('') : '<div>No recommendations available</div>'}
+          </div>
+        `;
+        renderEnriched(data);
+        renderLLM(data);
+      } catch (error) {
+        console.error('DSS error:', error);
+      }
+    }
+
+    async function uploadPatta() {
+      const fileInput = document.getElementById('pattaFile');
+      const uploadResult = document.getElementById('uploadResult');
+      const uploadStatus = document.getElementById('uploadStatus');
+      const uploadDetails = document.getElementById('uploadDetails');
+      
+      if (!fileInput.files[0]) {
+        showUploadResult('Please select a file first!', 'error');
+        return;
+      }
+
+      // Show processing state
+      showUploadResult('↻ Processing file...', 'processing');
+
+      const formData = new FormData();
+      formData.append('file', fileInput.files[0]);
+
+      try {
+        const response = await fetch('http://localhost:5001/ocr', {
+          method: 'POST',
+          body: formData
+        });
+
+        const result = await response.json();
+        if (result.success) {
+          // Show success with extracted data
+          const statusText = result.demo_mode ? '• OCR Extracted (Demo Mode)' : '✓ OCR Extracted Successfully';
+          showUploadResult(statusText, 'success');
+          
+          uploadDetails.innerHTML = `
+            <div><strong>Name:</strong> ${result.name}</div>
+            <div><strong>Village:</strong> ${result.village}</div>
+            <div><strong>Area:</strong> ${result.area}</div>
+            <div><strong>Claim Type:</strong> ${result.type}</div>
+            <div><strong>Coordinates:</strong> ${result.coords} ${result.coord_confidence ? `(${result.coord_confidence})` : ''}</div>
+            <div><strong>Confidence:</strong> ${result.confidence}</div>
+            ${result.message ? `<div class="text-blue-600 mt-1">• ${result.message}</div>` : ''}
+            ${result.coord_confidence === 'medium' || result.coord_confidence === 'low' ? '<div class="text-orange-600 text-xs mt-1">! Coordinates auto-corrected to ensure location within India</div>' : ''}
+          `;
+          
+          // Add to map if coordinates available
+          if (result.coords) {
+            const [lon, lat] = result.coords.split(',').map(Number);
+            if (lon && lat && !isNaN(lon) && !isNaN(lat)) {
+              const marker = L.marker([lat, lon], {
+                icon: L.divIcon({
+                  className: '',
+                  html: '<div style="background: #dc2626; color: white; border-radius: 50%; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold;">•</div>'
+                })
+              }).addTo(map);
+              
+              marker.bindPopup(`
+                <div class="p-2">
+                  <h4 class="font-bold">${result.name}</h4>
+                  <p><strong>Village:</strong> ${result.village}</p>
+                  <p><strong>Area:</strong> ${result.area}</p>
+                  <p><strong>Type:</strong> ${result.type}</p>
+                  <div class="mt-2 text-xs bg-green-100 p-1 rounded">↑ Uploaded Patta</div>
+                </div>
+              `);
+              
+              map.setView([lat, lon], 14);
+              
+              // Trigger DSS for uploaded patta
+              showUploadedPattaDSS(result);
+            }
+          }
+          
+          // Auto-hide after 10 seconds
+          setTimeout(() => {
+            uploadResult.style.display = 'none';
+          }, 10000);
+          
+        } else {
+          showUploadResult('✗ Processing Failed', 'error');
+          uploadDetails.innerHTML = `<div class="text-red-600">${result.error}</div>`;
+        }
+      } catch (error) {
+        showUploadResult('✗ Upload Error', 'error');
+        uploadDetails.innerHTML = `<div class="text-red-600">${error.message}</div>`;
+      }
+
+      fileInput.value = '';
+    }
+    
+    function showUploadResult(message, type) {
+      const uploadResult = document.getElementById('uploadResult');
+      const uploadStatus = document.getElementById('uploadStatus');
+      const uploadDetails = document.getElementById('uploadDetails');
+      
+      uploadResult.style.display = 'block';
+      uploadStatus.textContent = message;
+      
+      // Reset classes and add appropriate styling
+      uploadResult.className = 'mt-3 p-3 rounded-lg';
+      if (type === 'success') {
+        uploadResult.classList.add('bg-green-100', 'border-green-300');
+        uploadStatus.classList.add('text-green-800');
+      } else if (type === 'error') {
+        uploadResult.classList.add('bg-red-100', 'border-red-300');
+        uploadStatus.classList.add('text-red-800');
+      } else if (type === 'processing') {
+        uploadResult.classList.add('bg-blue-100', 'border-blue-300');
+        uploadStatus.classList.add('text-blue-800');
+        uploadDetails.innerHTML = '<div class="animate-pulse">Analyzing document content...</div>';
+      }
+    }
+    
+    async function showUploadedPattaDSS(pattaData) {
+      try {
+        const response = await fetch('http://localhost:5001/dss', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            area: pattaData.area || "2 acres",
+            water_index: 0.25,
+            village: pattaData.village || "Unknown",
+            type: pattaData.type || "IFR",
+            tribal: true
+          })
+        });
+        
+        const data = await response.json();
+        if (data.recommendations && data.recommendations.length > 0) {
+          document.getElementById('dssBox').innerHTML = `
+            <div class="font-semibold text-green-900 mb-2 flex items-center gap-1">
+              <span class="text-sm">D</span> ${pattaData.name} - Uploaded Patta Recommendations:
+            </div>
+            <div class="text-xs space-y-1 bg-white p-2 rounded">
+              ${data.recommendations.map(r => `<div>• ${r}</div>`).join('')}
+            </div>
+          `;
+          renderEnriched(data);
+          renderLLM(data);
+        }
+      } catch (error) {
+        console.error('DSS error for uploaded patta:', error);
+      }
+    }
+
+    // ===== Helpers: Enriched snippets and LLM summary =====
+    function renderEnriched(d){
+      const box = document.getElementById('dssEnriched');
+      if(!box) return;
+      if(d && d.enriched && d.enriched.length){
+        box.style.display = 'block';
+        box.innerHTML = '<b>Live scheme info</b><ul style="margin-top:6px;">' +
+          d.enriched.map(e=>`<li style='margin-bottom:6px'>
+            <span style='font-weight:600'>${e.name}</span>
+            ${e.brief ? ' — '+e.brief : ''}
+            ${e.url ? ` <a href='${e.url}' target='_blank' rel='noopener' style='color:#2563eb;text-decoration:underline'>source</a>` : ''}
+          </li>`).join('') + '</ul>';
+      } else {
+        box.style.display = 'none';
+        box.innerHTML = '';
+      }
+    }
+
+    function renderLLM(d){
+      const box = document.getElementById('dssLLM');
+      if(!box) return;
+      if(d && d.llm_summary){
+        box.style.display = 'block';
+        const lines = d.llm_summary.split('\n').map(s=>s.trim()).filter(Boolean);
+        box.innerHTML = '<b>AI summary</b><ul style="margin-top:6px;">' + lines.map(t=>`<li>${t.replace(/^[-•]\s*/, '')}</li>`).join('') + '</ul>';
+      } else {
+        box.style.display = 'none';
+        box.innerHTML = '';
+      }
+    }
+
+    // Initialize
+    loadData();
+    
+    // Language Translation System
+    let currentLang = 'en';
+    
+    function translatePage() {
+      const elements = document.querySelectorAll('[data-en][data-hi]');
+      
+      elements.forEach(element => {
+        const englishText = element.getAttribute('data-en');
+        const hindiText = element.getAttribute('data-hi');
+        
+        if (currentLang === 'en') {
+          element.textContent = englishText;
+        } else {
+          element.textContent = hindiText;
+        }
+      });
+      
+      // Update language toggle button
+      const langText = document.getElementById('langText');
+      if (currentLang === 'en') {
+        langText.textContent = 'हिंदी';
+      } else {
+        langText.textContent = 'English';
+      }
+    }
+    
+    // Language toggle event listener
+    document.getElementById('langToggle').addEventListener('click', function() {
+      currentLang = currentLang === 'en' ? 'hi' : 'en';
+      translatePage();
+    });
+    
+    // Initialize page in English on load
+    document.addEventListener('DOMContentLoaded', function() {
+      translatePage();
+    });
+  </script>
+</body>
+</html>

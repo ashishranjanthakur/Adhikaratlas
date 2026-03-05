@@ -1,0 +1,12 @@
+Name: Test User with Bad Coordinates
+Village: Bamhani  
+Area: 2.5 acres
+Survey No: Kh.134/2
+GPS: 90.1234,180.5678
+Type: IFR
+
+This file contains invalid coordinates (90.1234°N, 180.5678°E) which are:
+- Latitude 90.1234 is beyond India's northern boundary (should be ≤37°N)  
+- Longitude 180.5678 is way beyond India's eastern boundary (should be ≤97°E)
+
+With our fix, these should be automatically corrected to use Bamhani village center coordinates: 80.3678,22.6002
