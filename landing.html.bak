@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AdhikarAtlas: Mapping Rights, Empowering Tribals</title>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <!-- Three.js for 3D Earth Animation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.155.0/three.min.js"></script>
+  <style>
+    /* Global styles */
+    html {
+      scroll-behavior: smooth;
+    }
+    
+    body {
+      overflow-x: hidden;
+    }
+    
+    /* 3D Earth container */
+    #earth-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      overflow: hidden;
+      opacity: 0.85; /* Slightly reduce Earth opacity to help text visibility */
+    }
+    
+    /* Animated elements */
+    @keyframes animate-spin-slow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    
+    .animate-spin-medium{
+      animation: animate-spin-medium 15s linear infinite;
+    }
+    
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-15px); }
+    }
+    
+    .animate-float {
+      animation: float 6s ease-in-out infinite;
+    }
+    
+    /* Fade-in animation */
+    .fade-in {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: all 0.6s ease;
+    }
+    
+    /* Enhanced Glassmorphism */
+    .backdrop-blur-md {
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+    
+    .backdrop-blur-sm {
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    
+    /* Shadows and glows */
+    .drop-shadow-2xl {
+      filter: drop-shadow(0 25px 25px rgb(0 0 0 / 0.15));
+    }
+    
+    .drop-shadow-lg {
+      filter: drop-shadow(0 10px 8px rgb(0 0 0 / 0.04)) drop-shadow(0 4px 3px rgb(0 0 0 / 0.1));
+    }
+    
+    /* Enhanced Glow effects for better visibility */
+    .text-glow {
+      text-shadow: 0 0 20px rgba(34, 197, 94, 0.9), 0 0 40px rgba(59, 130, 246, 0.6), 2px 2px 8px rgba(0, 0, 0, 0.8);
+    }
+    
+    .text-glow-blue {
+      text-shadow: 0 0 20px rgba(59, 130, 246, 0.9), 0 0 40px rgba(59, 130, 246, 0.6), 2px 2px 8px rgba(0, 0, 0, 0.8);
+    }
+    
+    /* Strong text visibility class */
+    .text-ultra-visible {
+      color: white !important;
+      text-shadow: 0 0 25px rgba(255, 255, 255, 0.8), 0 0 50px rgba(34, 197, 94, 0.7), 3px 3px 10px rgba(0, 0, 0, 0.9);
+      filter: drop-shadow(0 0 15px rgba(255, 255, 255, 0.4));
+    }
+    
+    /* Enhanced hero text visibility */
+    .hero-text-enhanced {
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.8) 0%, rgba(0, 0, 0, 0.6) 50%, rgba(0, 0, 0, 0.8) 100%);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      padding: 40px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      position: relative;
+      overflow: hidden;
+    }
+    
+    /* Subtle animated background pattern */
+    .hero-text-enhanced::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: 
+        radial-gradient(circle at 20% 80%, rgba(34, 197, 94, 0.1) 0%, transparent 50%),
+        radial-gradient(circle at 80% 20%, rgba(59, 130, 246, 0.1) 0%, transparent 50%),
+        radial-gradient(circle at 40% 40%, rgba(168, 85, 247, 0.05) 0%, transparent 50%);
+      animation: shimmer 8s ease-in-out infinite;
+      pointer-events: none;
+    }
+    
+    @keyframes shimmer {
+      0%, 100% { opacity: 0.5; transform: scale(1); }
+      50% { opacity: 0.8; transform: scale(1.02); }
+    }
+    
+    /* Floating particles */
+    .floating-particles {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    
+    .particle {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 50%;
+      animation: float-particle 15s linear infinite;
+    }
+    
+    @keyframes float-particle {
+      0% {
+        transform: translateY(100vh) translateX(0px) rotate(0deg);
+        opacity: 0;
+      }
+      10% {
+        opacity: 1;
+      }
+      90% {
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(-100px) translateX(100px) rotate(360deg);
+        opacity: 0;
+      }
+    }
+    
+    /* Gradient buttons */
+    .btn-gradient-green {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      transition: all 0.3s ease;
+      box-shadow: 0 5px 15px rgba(34, 197, 94, 0.3);
+    }
+    
+    .btn-gradient-green:hover {
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      box-shadow: 0 7px 20px rgba(34, 197, 94, 0.4);
+    }
+    
+    .btn-gradient-blue {
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      transition: all 0.3s ease;
+      box-shadow: 0 5px 15px rgba(59, 130, 246, 0.3);
+    }
+    
+    .btn-gradient-blue:hover {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      box-shadow: 0 7px 20px rgba(59, 130, 246, 0.4);
+    }
+    
+    /* Card hover effects */
+    .feature-card {
+      transition: all 0.3s ease;
+    }
+    
+    .feature-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    }
+    
+    /* Navigation enhancement */
+    .nav-link {
+      position: relative;
+      transition: all 0.3s ease;
+    }
+    
+    .nav-link:after {
+      content: '';
+      position: absolute;
+      bottom: -5px;
+      left: 0;
+      width: 0;
+      height: 2px;
+      background: linear-gradient(90deg, #22c55e, #3b82f6);
+      transition: width 0.3s ease;
+    }
+    
+    .nav-link:hover:after {
+      width: 100%;
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-b from-black via-slate-900 to-black text-gray-100">
+
+  <!-- 3D Earth Container -->
+  <div id="earth-container"></div>
+  
+  <!-- Preloaded Atlas (hidden iframe for seamless transition) -->
+  <iframe id="atlas-iframe" src="atlas.html" style="position: fixed; inset: 0; width: 100vw; height: 100vh; border: 0; opacity: 0; pointer-events: none; z-index: 1; transition: opacity 0.6s ease;"></iframe>
+  <div id="atlas-loading" style="position: fixed; inset: 0; display:none; align-items:center; justify-content:center; z-index: 2; background: rgba(0,0,0,0.35); color: #fff; font-weight: 600;">
+    Loading Atlas...
+  </div>
+  
+  <!-- NAV -->
+  <nav class="flex justify-between items-center px-8 py-4 bg-black/20 backdrop-blur-md fixed w-full z-20 border-b border-white/10">
+    <div class="font-bold text-2xl text-green-400 tracking-wide flex items-center gap-2">
+      <div class="w-8 h-8 bg-gradient-to-r from-green-500 to-blue-500 rounded-full flex items-center justify-center">
+        <span class="text-white text-sm font-bold">A</span>
+      </div>
+      <span class="text-glow">AdhikarAtlas</span>
+    </div>
+      <div class="space-x-6 flex items-center">
+      <a href="#problem" class="nav-link text-green-300 hover:text-white font-medium transition-all" data-en="Problem" data-hi="समस्या">Problem</a>
+      <a href="#solution" class="nav-link text-green-300 hover:text-white font-medium transition-all" data-en="Solution" data-hi="समाधान">Solution</a>
+      <a href="#impact" class="nav-link text-green-300 hover:text-white font-medium transition-all" data-en="Impact" data-hi="प्रभाव">Impact</a>
+      <a href="atlas.html" id="atlasLinkNav" class="btn-gradient-green text-white px-5 py-2 rounded-lg hover:scale-105 transition-all font-medium" data-en="Atlas" data-hi="एटलस">Atlas</a>
+      <a href="dashboard.html" class="btn-gradient-blue text-white px-5 py-2 rounded-lg hover:scale-105 transition-all font-medium" data-en="Dashboard" data-hi="डैशबोर्ड">Dashboard</a>
+      
+      <!-- Language Toggle -->
+      <button id="langToggle" class="bg-black text-white px-4 py-2 rounded-lg 
+         hover:bg-gray-800 transition-all duration-300 font-semibold 
+         flex items-center gap-2 shadow-lg hover:shadow-xl transform hover:scale-105 
+         border border-gray-600/50">
+        <span class="text-lg">🇮🇳</span>
+        <span id="langText" class="font-bold">हिंदी</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section class="h-screen flex flex-col justify-center items-center relative" id="hero">
+    <!-- Earth will be displayed in the background via earth-container -->
+    
+    <!-- Floating Particles -->
+    <div class="floating-particles">
+      <div class="particle" style="width: 4px; height: 4px; left: 10%; animation-delay: 0s;"></div>
+      <div class="particle" style="width: 6px; height: 6px; left: 20%; animation-delay: 2s;"></div>
+      <div class="particle" style="width: 3px; height: 3px; left: 30%; animation-delay: 4s;"></div>
+      <div class="particle" style="width: 5px; height: 5px; left: 40%; animation-delay: 6s;"></div>
+      <div class="particle" style="width: 4px; height: 4px; left: 50%; animation-delay: 8s;"></div>
+      <div class="particle" style="width: 7px; height: 7px; left: 60%; animation-delay: 10s;"></div>
+      <div class="particle" style="width: 3px; height: 3px; left: 70%; animation-delay: 12s;"></div>
+      <div class="particle" style="width: 5px; height: 5px; left: 80%; animation-delay: 14s;"></div>
+      <div class="particle" style="width: 4px; height: 4px; left: 90%; animation-delay: 16s;"></div>
+    </div>
+    
+    <!-- Minimal Text Content -->
+    <div class="relative z-10 text-center max-w-6xl mx-auto px-6">
+    <div class="hero-text-enhanced">
+      <!-- Main Title with Enhanced Visibility -->
+      <h1 id="hero-title" class="text-6xl md:text-8xl font-bold mb-6 tracking-wide opacity-0" style="letter-spacing: 4px; color: white; text-shadow: 0 0 50px rgba(255, 255, 255, 1.0), 0 0 100px rgba(34, 197, 94, 0.8), 4px 4px 15px rgba(0, 0, 0, 1.0); font-family: 'Inter', system-ui, sans-serif; filter: drop-shadow(0 0 30px rgba(255, 255, 255, 0.8)); font-weight: 900;" data-en="AdhikarAtlas" data-hi="अधिकारएटलस">AdhikarAtlas</h1>
+      
+      <!-- Subtitle with High Contrast -->
+      <h2 id="hero-subtitle" class="text-2xl md:text-3xl font-semibold text-white mb-8 opacity-0" style="text-shadow: 0 0 40px rgba(255, 255, 255, 1.0), 0 0 80px rgba(255, 255, 255, 0.6), 3px 3px 12px rgba(0, 0, 0, 1.0); font-family: 'Inter', system-ui, sans-serif; letter-spacing: 2px; filter: drop-shadow(0 0 25px rgba(255, 255, 255, 0.5)); font-weight: 600;" data-en="Mapping Rights, Empowering Tribals" data-hi="अधिकारों की मैपिंग, आदिवासियों का सशक्तिकरण">Mapping Rights, Empowering Tribals</h2>
+      
+      <!-- Description with Maximum Contrast -->
+      <p id="hero-description" class="text-lg md:text-xl text-white max-w-4xl mx-auto mb-12 leading-relaxed font-medium opacity-0" style="text-shadow: 0 0 35px rgba(255, 255, 255, 0.9), 3px 3px 12px rgba(0, 0, 0, 1.0); font-family: 'Inter', system-ui, sans-serif; filter: drop-shadow(0 0 20px rgba(255, 255, 255, 0.4)); font-weight: 500;" data-en="AI-powered FRA Atlas & Decision Support System for transparent, data-driven forest rights monitoring and empowerment" data-hi="पारदर्शी, डेटा-संचालित वन अधिकार निगरानी और सशक्तिकरण के लिए AI-संचालित FRA एटलस और निर्णय सहायता प्रणाली">
+        AI-powered FRA Atlas & Decision Support System for <span class="font-bold" style="color: #4ade80; text-shadow: 0 0 25px rgba(74, 222, 128, 1.0), 3px 3px 10px rgba(0, 0, 0, 1.0);">transparent</span>, <span class="font-bold" style="color: #60a5fa; text-shadow: 0 0 25px rgba(96, 165, 250, 1.0), 3px 3px 10px rgba(0, 0, 0, 1.0);">data-driven</span> forest rights monitoring and empowerment
+      </p>
+      
+      <!-- Enhanced Action Buttons -->
+      <div id="hero-buttons" class="flex flex-col md:flex-row justify-center gap-6 opacity-0">
+        <a href="#problem" class="bg-green-500/90 backdrop-blur-sm text-white px-10 py-4 rounded-full shadow-2xl transition-all duration-300 text-xl font-semibold transform hover:scale-110 hover:bg-green-400/95 border border-green-300/50 hover:shadow-green-500/50" data-en="Learn More" data-hi="और जानें">
+          Learn More
+        </a>
+        <a href="atlas.html" id="atlasLinkHero" class="bg-blue-500/90 backdrop-blur-sm text-white px-10 py-4 rounded-full shadow-2xl transition-all duration-300 text-xl font-semibold transform hover:scale-110 hover:bg-blue-400/95 border border-blue-300/50 hover:shadow-blue-500/50" data-en="Explore Atlas" data-hi="एटलस देखें">
+          Explore Atlas
+        </a>
+      </div>
+    </div>
+    </div>
+    
+    <!-- Enhanced Scroll indicator -->
+    <div class="absolute bottom-8 left-1/2 transform -translate-x-1/2">
+      <div class="flex flex-col items-center animate-bounce">
+        <div class="text-white/60 text-sm font-medium mb-2" data-en="Scroll to explore" data-hi="खोजने के लिए स्क्रॉल करें">Scroll to explore</div>
+        <div class="w-6 h-10 border-2 border-white/40 rounded-full flex justify-center">
+          <div class="w-1 h-3 bg-white/60 rounded-full mt-2 animate-pulse"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  
+
+  <!-- PROBLEM SECTION -->
+  <section id="problem" class="relative min-h-screen flex flex-col justify-center items-center px-4 py-32">
+  <div class="absolute inset-0 bg-gradient-to-b from-slate-900 to-blue-900 opacity-10"></div>
+  <div class="relative z-10"></div>
+    <!-- Background pattern -->
+    <div class="absolute inset-0 opacity-5">
+      <div class="absolute inset-0" style="background-image: url('data:image/svg+xml,%3Csvg width="20" height="20" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"%3E%3Cg fill="%23ffffff" fill-opacity="0.3" fill-rule="evenodd"%3E%3Ccircle cx="3" cy="3" r="3"/%3E%3Ccircle cx="13" cy="13" r="3"/%3E%3C/g%3E%3C/svg%3E'); background-size: 20px 20px;"></div>
+    </div>
+    
+    <div class="max-w-3xl mx-auto text-center relative z-10">
+      <div class="hero-text-enhanced">
+        <h2 class="text-5xl font-bold text-white mb-8 tracking-tight" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 50px rgba(255, 255, 255, 1.0), 0 0 100px rgba(34, 197, 94, 0.8), 4px 4px 15px rgba(0, 0, 0, 1.0); filter: drop-shadow(0 0 30px rgba(255, 255, 255, 0.6)); font-weight: 900;" data-en="The Problem" data-hi="समस्या">The Problem</h2>
+        <p class="text-xl text-white mb-10 leading-relaxed font-semibold" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 35px rgba(255, 255, 255, 0.9), 3px 3px 12px rgba(0, 0, 0, 1.0); filter: drop-shadow(0 0 20px rgba(255, 255, 255, 0.4)); font-weight: 600;" data-en="Scattered, paper-based FRA pattas, no central digital record, and lack of decision support make it hard for authorities and tribals to track rights, monitor progress, and access government schemes." data-hi="बिखरे हुए, कागज़ आधारित FRA पट्टे, कोई केंद्रीय डिजिटल रिकॉर्ड नहीं, और निर्णय सहायता की कमी से अधिकारियों और आदिवासियों के लिए अधिकारों को ट्रैक करना, प्रगति की निगरानी करना और सरकारी योजनाओं तक पहुंच बनाना कठिन हो जाता है।">
+          Scattered, paper-based FRA pattas, no central digital record, and lack of decision support make it hard for authorities and tribals to track rights, monitor progress, and access government schemes.
+        </p>
+      </div>
+      <div class="flex flex-wrap justify-center gap-8 mt-12">
+        <div class="feature-card bg-black/40 backdrop-blur-md rounded-xl shadow-xl p-8 w-72 flex flex-col items-center fade-in border border-green-500/30 hover:border-green-400/60">
+          <div class="w-20 h-20 bg-green-900/70 rounded-full flex items-center justify-center mb-6 shadow-lg shadow-green-900/40">
+            <img src="https://cdn-icons-png.flaticon.com/512/2965/2965358.png" class="w-12" alt="Pattas">
+          </div>
+          <span class="font-bold text-white text-xl" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 25px rgba(255, 255, 255, 0.8), 3px 3px 8px rgba(0, 0, 0, 1.0); font-weight: 700;" data-en="Scattered Pattas" data-hi="बिखरे पट्टे">Scattered Pattas</span>
+          <p class="text-white mt-3 text-base font-medium" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 20px rgba(255, 255, 255, 0.6), 2px 2px 6px rgba(0, 0, 0, 1.0); font-weight: 500;" data-en="Paper-based documents are difficult to maintain and easily damaged or lost" data-hi="कागज़ आधारित दस्तावेज़ों को बनाए रखना कठिन है और वे आसानी से क्षतिग्रस्त या खो जाते हैं">Paper-based documents are difficult to maintain and easily damaged or lost</p>
+        </div>
+        <div class="feature-card bg-black/40 backdrop-blur-md rounded-xl shadow-xl p-8 w-72 flex flex-col items-center fade-in border border-blue-500/30 hover:border-blue-400/60">
+          <div class="w-20 h-20 bg-blue-900/70 rounded-full flex items-center justify-center mb-6 shadow-lg shadow-blue-900/40">
+            <img src="https://cdn-icons-png.flaticon.com/512/535/535285.png" class="w-12" alt="No DSS">
+          </div>
+          <span class="font-bold text-white text-xl" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 25px rgba(255, 255, 255, 0.8), 3px 3px 8px rgba(0, 0, 0, 1.0); font-weight: 700;" data-en="No Central Data / DSS" data-hi="कोई केंद्रीय डेटा / DSS नहीं">No Central Data / DSS</span>
+          <p class="text-white mt-3 text-base font-medium" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 20px rgba(255, 255, 255, 0.6), 2px 2px 6px rgba(0, 0, 0, 1.0); font-weight: 500;" data-en="Lack of centralized system prevents proper tracking and decision support" data-hi="केंद्रीकृत प्रणाली की कमी उचित ट्रैकिंग और निर्णय सहायता को रोकती है">Lack of centralized system prevents proper tracking and decision support</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SOLUTION SECTION -->
+  <section id="solution" class="relative min-h-screen flex flex-col justify-center items-center px-4 py-32">
+    <div class="absolute inset-0 bg-gradient-to-b from-slate-900 to-blue-900 opacity-10"></div>
+  <div class="relative z-10"></div>
+    <!-- Background pattern -->
+    <div class="absolute inset-0 opacity-5">
+      <div class="absolute inset-0" style="background-image: url('data:image/svg+xml,%3Csvg width="20" height="20" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"%3E%3Cg fill="%23ffffff" fill-opacity="0.3" fill-rule="evenodd"%3E%3Ccircle cx="3" cy="3" r="3"/%3E%3Ccircle cx="13" cy="13" r="3"/%3E%3C/g%3E%3C/svg%3E'); background-size: 20px 20px;"></div>
+    </div>
+    
+    <div class="max-w-4xl mx-auto text-center relative z-10">
+      <div class="hero-text-enhanced">
+        <h2 class="text-5xl font-bold text-white mb-8 tracking-tight" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 50px rgba(255, 255, 255, 1.0), 0 0 100px rgba(34, 197, 94, 0.8), 4px 4px 15px rgba(0, 0, 0, 1.0); filter: drop-shadow(0 0 30px rgba(255, 255, 255, 0.6)); font-weight: 900;" data-en="The Solution" data-hi="समाधान">The Solution</h2>
+        <p class="text-xl text-white mb-10 leading-relaxed font-semibold" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 35px rgba(255, 255, 255, 0.9), 3px 3px 12px rgba(0, 0, 0, 1.0); filter: drop-shadow(0 0 20px rgba(255, 255, 255, 0.4)); font-weight: 600;" data-en="AdhikarAtlas uses AI OCR to digitize pattas, WebGIS to map and analyze claims, and a DSS to recommend government schemes for each household and community." data-hi="अधिकारएटलस पट्टों को डिजिटाइज़ करने के लिए AI OCR का उपयोग करता है, दावों को मैप और विश्लेषण करने के लिए WebGIS का उपयोग करता है, और प्रत्येक परिवार और समुदाय के लिए सरकारी योजनाओं की सिफारिश करने के लिए DSS का उपयोग करता है।">
+          AdhikarAtlas uses AI OCR to digitize pattas, WebGIS to map and analyze claims, and a DSS to recommend government schemes for each household and community.
+        </p>
+      </div>
+      
+      <div class="flex flex-wrap justify-center gap-8 mt-12">
+        <div class="feature-card bg-black/40 backdrop-blur-md rounded-xl shadow-xl p-8 w-72 flex flex-col items-center fade-in border border-green-500/30 hover:border-green-400/60">
+          <div class="w-20 h-20 bg-green-900/70 rounded-full flex items-center justify-center mb-6 shadow-lg shadow-green-900/40">
+            <img src="https://cdn-icons-png.flaticon.com/512/1046/1046857.png" class="w-12" alt="AI OCR">
+          </div>
+          <span class="font-bold text-white text-xl" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 25px rgba(255, 255, 255, 0.8), 3px 3px 8px rgba(0, 0, 0, 1.0); font-weight: 700;" data-en="AI OCR" data-hi="AI OCR">AI OCR</span>
+          <p class="text-white mt-3 text-base font-medium" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 20px rgba(255, 255, 255, 0.6), 2px 2px 6px rgba(0, 0, 0, 1.0); font-weight: 500;" data-en="Advanced optical character recognition converts paper documents to structured digital data" data-hi="उन्नत ऑप्टिकल कैरेक्टर रिकग्निशन कागजी दस्तावेजों को संरचित डिजिटल डेटा में परिवर्तित करता है">Advanced optical character recognition converts paper documents to structured digital data</p>
+        </div>
+        
+        <div class="feature-card bg-black/40 backdrop-blur-md rounded-xl shadow-xl p-8 w-72 flex flex-col items-center fade-in border border-blue-500/30 hover:border-blue-400/60">
+          <div class="w-20 h-20 bg-blue-900/70 rounded-full flex items-center justify-center mb-6 shadow-lg shadow-blue-900/40">
+            <img src="https://cdn-icons-png.flaticon.com/512/684/684908.png" class="w-12" alt="WebGIS">
+          </div>
+          <span class="font-bold text-white text-xl" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 25px rgba(255, 255, 255, 0.8), 3px 3px 8px rgba(0, 0, 0, 1.0); font-weight: 700;" data-en="WebGIS Mapping" data-hi="WebGIS मैपिंग">WebGIS Mapping</span>
+          <p class="text-white mt-3 text-base font-medium" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 20px rgba(255, 255, 255, 0.6), 2px 2px 6px rgba(0, 0, 0, 1.0); font-weight: 500;" data-en="Interactive mapping solution with real-time visualization of tribal land rights" data-hi="आदिवासी भूमि अधिकारों के रीयल-टाइम विज़ुअलाइज़ेशन के साथ इंटरैक्टिव मैपिंग समाधान">Interactive mapping solution with real-time visualization of tribal land rights</p>
+        </div>
+        
+        <div class="feature-card bg-black/40 backdrop-blur-md rounded-xl shadow-xl p-8 w-72 flex flex-col items-center fade-in border border-green-500/30 hover:border-green-400/60">
+          <div class="w-20 h-20 bg-green-900/70 rounded-full flex items-center justify-center mb-6 shadow-lg shadow-green-900/40">
+            <img src="https://cdn-icons-png.flaticon.com/512/4712/4712109.png" class="w-12" alt="DSS">
+          </div>
+          <span class="font-bold text-white text-xl" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 25px rgba(255, 255, 255, 0.8), 3px 3px 8px rgba(0, 0, 0, 1.0); font-weight: 700;" data-en="AI DSS" data-hi="AI DSS">AI DSS</span>
+          <p class="text-white mt-3 text-base font-medium" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 20px rgba(255, 255, 255, 0.6), 2px 2px 6px rgba(0, 0, 0, 1.0); font-weight: 500;" data-en="Intelligent decision support system recommends personalized government schemes" data-hi="बुद्धिमान निर्णय सहायता प्रणाली व्यक्तिगत सरकारी योजनाओं की सिफारिश करती है">Intelligent decision support system recommends personalized government schemes</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- IMPACT SECTION -->
+  <section id="impact" class="relative min-h-screen flex flex-col justify-center items-center px-4 py-32">
+    <div class="absolute inset-0 bg-gradient-to-b from-slate-900 to-blue-900 opacity-10"></div>
+  <div class="relative z-10"></div>
+    <!-- Background pattern -->
+    <div class="absolute inset-0 opacity-5">
+      <div class="absolute inset-0" style="background-image: url('data:image/svg+xml,%3Csvg width="20" height="20" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"%3E%3Cg fill="%23ffffff" fill-opacity="0.3" fill-rule="evenodd"%3E%3Ccircle cx="3" cy="3" r="3"/%3E%3Ccircle cx="13" cy="13" r="3"/%3E%3C/g%3E%3C/svg%3E'); background-size: 20px 20px;"></div>
+    </div>
+    
+    <div class="max-w-4xl mx-auto text-center relative z-10">
+      <div class="hero-text-enhanced">
+        <h2 class="text-5xl font-bold text-white mb-8 tracking-tight" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 50px rgba(255, 255, 255, 1.0), 0 0 100px rgba(34, 197, 94, 0.8), 4px 4px 15px rgba(0, 0, 0, 1.0); filter: drop-shadow(0 0 30px rgba(255, 255, 255, 0.6)); font-weight: 900;" data-en="The Impact" data-hi="प्रभाव">The Impact</h2>
+        <p class="text-xl text-white mb-10 leading-relaxed font-semibold" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 35px rgba(255, 255, 255, 0.9), 3px 3px 12px rgba(0, 0, 0, 1.0); filter: drop-shadow(0 0 20px rgba(255, 255, 255, 0.4)); font-weight: 600;" data-en="Transparent monitoring, empowered tribal communities, and smarter, data-driven government action for forest rights." data-hi="पारदर्शी निगरानी, सशक्त आदिवासी समुदाय, और वन अधिकारों के लिए स्मार्ट, डेटा-संचालित सरकारी कार्रवाई।">
+          Transparent monitoring, empowered tribal communities, and smarter, data-driven government action for forest rights.
+        </p>
+      </div>
+      
+      <div class="flex flex-wrap justify-center gap-8 mt-12">
+        <div class="feature-card bg-black/40 backdrop-blur-md rounded-xl shadow-xl p-8 w-72 flex flex-col items-center fade-in border border-blue-500/30 hover:border-blue-400/60 transform transition-all hover:scale-105">
+          <div class="w-20 h-20 bg-blue-900/70 rounded-full flex items-center justify-center mb-6 shadow-lg shadow-blue-900/40">
+            <img src="https://cdn-icons-png.flaticon.com/512/2917/2917998.png" class="w-12" alt="Empowerment">
+          </div>
+          <span class="font-bold text-white text-xl" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 25px rgba(255, 255, 255, 0.8), 3px 3px 8px rgba(0, 0, 0, 1.0); font-weight: 700;" data-en="Empowered Tribals" data-hi="सशक्त आदिवासी">Empowered Tribals</span>
+          <p class="text-white mt-3 text-base font-medium" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 20px rgba(255, 255, 255, 0.6), 2px 2px 6px rgba(0, 0, 0, 1.0); font-weight: 500;" data-en="Communities gain access to their rights and beneficial government schemes" data-hi="समुदाय अपने अधिकारों और लाभकारी सरकारी योजनाओं तक पहुंच प्राप्त करते हैं">Communities gain access to their rights and beneficial government schemes</p>
+        </div>
+        
+        <div class="feature-card bg-black/40 backdrop-blur-md rounded-xl shadow-xl p-8 w-72 flex flex-col items-center fade-in border border-green-500/30 hover:border-green-400/60 transform transition-all hover:scale-105">
+          <div class="w-20 h-20 bg-green-900/70 rounded-full flex items-center justify-center mb-6 shadow-lg shadow-green-900/40">
+            <img src="https://cdn-icons-png.flaticon.com/512/535/535285.png" class="w-12" alt="Monitoring">
+          </div>
+          <span class="font-bold text-white text-xl" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 25px rgba(255, 255, 255, 0.8), 3px 3px 8px rgba(0, 0, 0, 1.0); font-weight: 700;" data-en="Better Monitoring" data-hi="बेहतर निगरानी">Better Monitoring</span>
+          <p class="text-white mt-3 text-base font-medium" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 20px rgba(255, 255, 255, 0.6), 2px 2px 6px rgba(0, 0, 0, 1.0); font-weight: 500;" data-en="Transparent tracking of FRA implementation with real-time analytics" data-hi="रीयल-टाइम एनालिटिक्स के साथ FRA कार्यान्वयन की पारदर्शी ट्रैकिंग">Transparent tracking of FRA implementation with real-time analytics</p>
+        </div>
+        
+        <div class="feature-card bg-black/40 backdrop-blur-md rounded-xl shadow-xl p-8 w-72 flex flex-col items-center fade-in border border-blue-500/30 hover:border-blue-400/60 transform transition-all hover:scale-105">
+          <div class="w-20 h-20 bg-blue-900/70 rounded-full flex items-center justify-center mb-6 shadow-lg shadow-blue-900/40">
+            <img src="https://cdn-icons-png.flaticon.com/512/1046/1046857.png" class="w-12" alt="Smart Govt">
+          </div>
+          <span class="font-bold text-white text-xl" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 25px rgba(255, 255, 255, 0.8), 3px 3px 8px rgba(0, 0, 0, 1.0); font-weight: 700;" data-en="Smart Government" data-hi="स्मार्ट सरकार">Smart Government</span>
+          <p class="text-white mt-3 text-base font-medium" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 20px rgba(255, 255, 255, 0.6), 2px 2px 6px rgba(0, 0, 0, 1.0); font-weight: 500;" data-en="Data-driven decision making leads to better policy implementation" data-hi="डेटा-संचालित निर्णय लेना बेहतर नीति कार्यान्वयन की ओर ले जाता है">Data-driven decision making leads to better policy implementation</p>
+        </div>
+      </div>
+      
+      <!-- Enhanced Stats counter with high visibility -->
+      <div class="mt-20 grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div class="bg-black/50 backdrop-blur-md p-8 rounded-xl border border-white/20 shadow-2xl">
+          <div class="text-5xl font-bold text-white counter" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 30px rgba(255, 255, 255, 0.8), 3px 3px 10px rgba(0, 0, 0, 1.0); font-weight: 900;">830,000+</div>
+          <div class="text-white mt-3 font-semibold text-lg" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 20px rgba(255, 255, 255, 0.6), 2px 2px 6px rgba(0, 0, 0, 1.0); font-weight: 600;" data-en="FRA Claims Processed" data-hi="प्रसंस्कृत FRA दावे">FRA Claims Processed</div>
+        </div>
+        <div class="bg-black/50 backdrop-blur-md p-8 rounded-xl border border-white/20 shadow-2xl">
+          <div class="text-5xl font-bold text-white counter" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 30px rgba(255, 255, 255, 0.8), 3px 3px 10px rgba(0, 0, 0, 1.0); font-weight: 900;">780,000+</div>
+          <div class="text-white mt-3 font-semibold text-lg" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 20px rgba(255, 255, 255, 0.6), 2px 2px 6px rgba(0, 0, 0, 1.0); font-weight: 600;" data-en="Hectares Distributed" data-hi="वितरित हेक्टेयर">Hectares Distributed</div>
+        </div>
+        <div class="bg-black/50 backdrop-blur-md p-8 rounded-xl border border-white/20 shadow-2xl">
+          <div class="text-5xl font-bold text-white counter" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 30px rgba(255, 255, 255, 0.8), 3px 3px 10px rgba(0, 0, 0, 1.0); font-weight: 900;">28M+</div>
+          <div class="text-white mt-3 font-semibold text-lg" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 20px rgba(255, 255, 255, 0.6), 2px 2px 6px rgba(0, 0, 0, 1.0); font-weight: 600;" data-en="Tribal Population Covered" data-hi="आदिवासी जनसंख्या कवर">Tribal Population Covered</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Enhanced Footer -->
+  <footer class="py-12 text-center text-gray-300 bg-black/50 backdrop-blur-md relative overflow-hidden border-t border-white/10">
+    <div class="max-w-5xl mx-auto px-4">
+      <div class="flex flex-col md:flex-row justify-between items-center mb-8">
+        <div class="flex items-center gap-2 mb-4 md:mb-0">
+          <div class="w-8 h-8 bg-gradient-to-r from-green-500 to-blue-500 rounded-full flex items-center justify-center">
+            <span class="text-white text-sm font-bold">A</span>
+          </div>
+          <span class="text-xl font-bold text-green-400 text-glow">AdhikarAtlas</span>
+        </div>
+        
+        <div class="flex space-x-6">
+          <a href="#hero" class="text-gray-400 hover:text-green-300 transition-colors" data-en="Home" data-hi="होम">Home</a>
+          <a href="#problem" class="text-gray-400 hover:text-green-300 transition-colors" data-en="Problem" data-hi="समस्या">Problem</a>
+          <a href="#solution" class="text-gray-400 hover:text-green-300 transition-colors" data-en="Solution" data-hi="समाधान">Solution</a>
+          <a href="#impact" class="text-gray-400 hover:text-green-300 transition-colors" data-en="Impact" data-hi="प्रभाव">Impact</a>
+        </div>
+      </div>
+      
+      <div class="border-t border-white/10 pt-6 flex flex-col md:flex-row justify-between items-center">
+        <div class="text-sm text-gray-400">
+          &copy; 2024 AdhikarAtlas. Hackathon Prototype. All Rights Reserved.
+        </div>
+        <div class="mt-4 md:mt-0 flex space-x-4">
+          <a href="atlas.html" id="atlasLinkFooter" class="text-blue-400 hover:text-blue-300 transition-colors text-sm" data-en="Atlas" data-hi="एटलस">Atlas</a>
+          <a href="dashboard.html" class="text-blue-400 hover:text-blue-300 transition-colors text-sm" data-en="Dashboard" data-hi="डैशबोर्ड">Dashboard</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Scripts: GSAP animations + Three.js Earth -->  
+  <script>
+    // GSAP Animations
+    gsap.registerPlugin(ScrollTrigger);
+    
+    // Fade-in animations for content sections
+    gsap.utils.toArray('.fade-in').forEach((el, i) => {
+      gsap.from(el, {
+        opacity: 0,
+        y: 60,
+        duration: 1,
+        delay: i * 0.15,
+        scrollTrigger: {
+          trigger: el,
+          start: 'top 90%',
+        }
+      });
+    });
+    
+    // Coordinated hero and earth animations to eliminate lag
+    function initHeroAnimations() {
+      // Create master timeline to coordinate all animations
+      const masterTimeline = gsap.timeline();
+      
+      // Synchronized start - no delays
+      masterTimeline
+      // Title spawn animation with no delay
+      .fromTo("#hero-title", 
+        { 
+          opacity: 0, 
+          scale: 0.9, 
+          y: -30,
+          filter: "blur(15px)"
+        },
+        { 
+          opacity: 1, 
+          scale: 1, 
+          y: 0,
+          filter: "blur(0px)",
+          duration: 1.0, 
+          ease: "power2.out"
+        }
+      )
+      // Subtitle smooth fade - overlapping for smoother transition
+      .fromTo("#hero-subtitle", 
+        { 
+          opacity: 0, 
+          y: 15,
+          filter: "blur(8px)"
+        },
+        { 
+          opacity: 1, 
+          y: 0,
+          filter: "blur(0px)",
+          duration: 0.8, 
+          ease: "power2.out"
+        }, 
+        "-=0.6"
+      )
+      // Description gentle appear - seamless transition
+      .fromTo("#hero-description", 
+        { 
+          opacity: 0, 
+          y: 20,
+          filter: "blur(4px)"
+        },
+        { 
+          opacity: 1, 
+          y: 0,
+          filter: "blur(0px)",
+          duration: 0.7, 
+          ease: "power1.out"
+        }, 
+        "-=0.5"
+      )
+      // Buttons slide up - smooth continuation
+      .fromTo("#hero-buttons", 
+        { 
+          opacity: 0, 
+          y: 25
+        },
+        { 
+          opacity: 1, 
+          y: 0,
+          duration: 0.6, 
+          ease: "power1.out"
+        }, 
+        "-=0.4"
+      );
+    }
+    
+    // Initialize animations immediately when Earth container is ready
+    function startAnimations() {
+      initHeroAnimations();
+    }
+    
+    // Start animations as soon as DOM is ready, without waiting for Earth textures
+    document.addEventListener('DOMContentLoaded', startAnimations);
+    
+    // Removed particle system for cleaner look
+    
+    // 3D Earth Animation with Three.js
+    function initEarth() {
+      // Scene setup
+      // Expose globals for transition animation
+      window.__earthScene = new THREE.Scene();
+      window.__earthCamera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+      window.__earthRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      
+      __earthRenderer.setSize(window.innerWidth, window.innerHeight);
+      __earthRenderer.setPixelRatio(window.devicePixelRatio);
+      document.getElementById('earth-container').appendChild(__earthRenderer.domElement);
+      
+      // Earth texture loading
+      const textureLoader = new THREE.TextureLoader();
+      const earthTexture = textureLoader.load('https://raw.githubusercontent.com/mrdoob/three.js/master/examples/textures/land_ocean_ice_cloud_2048.jpg');
+      const earthBumpMap = textureLoader.load('https://raw.githubusercontent.com/mrdoob/three.js/master/examples/textures/earth_bumpmap.jpg');
+      const earthSpecular = textureLoader.load('https://raw.githubusercontent.com/mrdoob/three.js/master/examples/textures/earth_specular_2048.jpg');
+      const cloudsTexture = textureLoader.load('https://raw.githubusercontent.com/mrdoob/three.js/master/examples/textures/earth_clouds_2048.jpg');
+      
+      // Earth mesh
+      const earthGeometry = new THREE.SphereGeometry(5, 64, 64);
+      const earthMaterial = new THREE.MeshPhongMaterial({
+        map: earthTexture,
+        bumpMap: earthBumpMap,
+        bumpScale: 0.3,
+        specularMap: earthSpecular,
+        specular: new THREE.Color(0x555555),
+        shininess: 30,
+        emissive: new THREE.Color(0x111111), // subtle glow
+    emissiveIntensity: 0.4,
+      });
+      
+      const earth = new THREE.Mesh(earthGeometry, earthMaterial);
+      __earthScene.add(earth);
+      
+      // Clouds mesh
+      const cloudsGeometry = new THREE.SphereGeometry(5.1, 64, 64);
+      const cloudsMaterial = new THREE.MeshPhongMaterial({
+        map: cloudsTexture,
+        transparent: true,
+        opacity: 0.15
+      });
+      
+      const clouds = new THREE.Mesh(cloudsGeometry, cloudsMaterial);
+      __earthScene.add(clouds);
+      
+      // Add lighting
+      const ambientLight = new THREE.AmbientLight(0xffffff, 1);
+      __earthScene.add(ambientLight);
+      
+      const pointLight = new THREE.PointLight(0xffffff, 2);
+      pointLight.position.set(20,20,20);
+      __earthScene.add(pointLight);
+      
+      // Position camera - moved further back to show more Earth
+      __earthCamera.position.z = 15;
+      
+      // Add subtle highlights with a glow effect
+      const glowGeometry = new THREE.SphereGeometry(5.2, 32, 32);
+      const glowMaterial = new THREE.MeshPhongMaterial({
+        color: 0x0088ff,
+        transparent: true,
+        opacity: 0.05
+      });
+      
+      const glow = new THREE.Mesh(glowGeometry, glowMaterial);
+      __earthScene.add(glow);
+      
+      // Add India highlight - approximate location
+      const indiaLat = 20.5937; // Latitude in degrees
+      const indiaLon = 78.9629; // Longitude in degrees
+      const radius = 5;
+      
+      // Convert latitude and longitude to 3D coordinates
+      const phi = (90 - indiaLat) * (Math.PI / 180);
+      const theta = (indiaLon + 180) * (Math.PI / 180);
+      
+      const x = -radius * Math.sin(phi) * Math.cos(theta);
+      const y = radius * Math.cos(phi);
+      const z = radius * Math.sin(phi) * Math.sin(theta);
+      
+      // Create a highlight point for India
+      const indiaGeometry = new THREE.SphereGeometry(0.15, 16, 16);
+      const indiaMaterial = new THREE.MeshBasicMaterial({ color: 0x22c55e });
+      const indiaPoint = new THREE.Mesh(indiaGeometry, indiaMaterial);
+      
+      indiaPoint.position.set(x, y, z);
+      earth.add(indiaPoint);
+      
+      // Animation loop - increased speed for more dynamic movement
+      let rotationSpeed = 0.001;
+      let mouseX = 0;
+      let mouseY = 0;
+      
+      // Handle mouse movement to control rotation
+      document.addEventListener('mousemove', (event) => {
+        mouseX = (event.clientX - window.innerWidth / 2) * 0.0002;
+        mouseY = (event.clientY - window.innerHeight / 2) * 0.0002;
+      });
+      
+      // Handle window resize
+      window.addEventListener('resize', () => {
+        __earthCamera.aspect = window.innerWidth / window.innerHeight;
+        __earthCamera.updateProjectionMatrix();
+        __earthRenderer.setSize(window.innerWidth, window.innerHeight);
+      });
+      
+      // Animation function
+      function animate() {
+        requestAnimationFrame(animate);
+        
+        // Rotate earth and clouds
+        earth.rotation.y += rotationSpeed;
+        clouds.rotation.y += rotationSpeed * 1.1;
+        glow.rotation.y += rotationSpeed;
+        
+        // Add interactivity based on mouse position - more responsive
+        earth.rotation.x += (mouseY - earth.rotation.x) * 0.08;
+        earth.rotation.y += (mouseX - earth.rotation.y) * 0.08;
+        clouds.rotation.x = earth.rotation.x;
+        glow.rotation.x = earth.rotation.x;
+        
+        __earthRenderer.render(__earthScene, __earthCamera);
+      }
+      
+      animate();
+    }
+    
+    // Initialize Earth after window loads
+    window.addEventListener('load', initEarth);
+
+    // Seamless transition: Earth -> Atlas
+    function goToAtlas() {
+      const iframe = document.getElementById('atlas-iframe');
+      const loading = document.getElementById('atlas-loading');
+      try {
+        loading.style.display = 'flex';
+        // Rotate Earth to India and zoom in
+        const targetRot = { x: 0, y: 0 };
+        // Slight tilt and rotation for cinematic feel
+        gsap.to(targetRot, { duration: 1.2, x: -0.2, y: 0.6, ease: 'power2.inOut', onUpdate: () => {
+          if (window.__earthScene) {
+            __earthScene.children.forEach(obj => {
+              if (obj.type === 'Mesh') { obj.rotation.x = targetRot.x; obj.rotation.y = targetRot.y; }
+            });
+          }
+        }});
+        // Camera push-in
+        if (window.__earthCamera) {
+          gsap.to(__earthCamera.position, { z: 6.5, duration: 1.4, ease: 'power2.inOut' });
+        }
+        // Fade to atlas
+        // Fade out landing content while revealing atlas to prevent double-render lag
+        const bodyChildren = Array.from(document.body.children).filter(n => n.id !== 'atlas-iframe');
+        bodyChildren.forEach(el => { if (el.id !== 'atlas-iframe') el.style.transition = 'opacity 0.5s ease'; });
+        setTimeout(() => {
+          bodyChildren.forEach(el => { if (el.id !== 'atlas-iframe') el.style.opacity = '0'; });
+          iframe.style.pointerEvents = 'auto';
+          iframe.style.opacity = '1';
+          loading.style.display = 'none';
+        }, 800);
+        // After reveal, navigate hard to atlas to replace URL and free memory
+        setTimeout(() => {
+          window.location.href = 'atlas.html';
+        }, 1700);
+      } catch (e) {
+        window.location.href = 'index.html';
+      }
+    }
+    // Attach to all Atlas links
+    function wireAtlasLinks() {
+      ['atlasLinkNav','atlasLinkHero','atlasLinkFooter'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener('click', function(ev){
+            ev.preventDefault();
+            goToAtlas();
+          });
+        }
+      });
+    }
+    document.addEventListener('DOMContentLoaded', wireAtlasLinks);
+    
+    // Language Translation System
+    let currentLang = 'en'; // Start with English
+    
+    function translatePage() {
+      const elements = document.querySelectorAll('[data-en][data-hi]');
+      
+      elements.forEach(element => {
+        const englishText = element.getAttribute('data-en');
+        const hindiText = element.getAttribute('data-hi');
+        
+        if (currentLang === 'en') {
+          element.textContent = englishText;
+        } else {
+          element.textContent = hindiText;
+        }
+      });
+      
+      // Update language toggle button
+      const langText = document.getElementById('langText');
+      if (currentLang === 'en') {
+        langText.textContent = 'हिंदी';
+      } else {
+        langText.textContent = 'English';
+      }
+      
+      // Handle special cases with HTML content
+      const heroDescription = document.getElementById('hero-description');
+      if (currentLang === 'hi') {
+        heroDescription.innerHTML = 'पारदर्शी, डेटा-संचालित वन अधिकार निगरानी और सशक्तिकरण के लिए <span class="font-bold" style="color: #4ade80; text-shadow: 0 0 25px rgba(74, 222, 128, 1.0), 3px 3px 10px rgba(0, 0, 0, 1.0);">पारदर्शी</span>, <span class="font-bold" style="color: #60a5fa; text-shadow: 0 0 25px rgba(96, 165, 250, 1.0), 3px 3px 10px rgba(0, 0, 0, 1.0);">डेटा-संचालित</span> AI-संचालित FRA एटलस और निर्णय सहायता प्रणाली';
+      } else {
+        heroDescription.innerHTML = 'AI-powered FRA Atlas & Decision Support System for <span class="font-bold" style="color: #4ade80; text-shadow: 0 0 25px rgba(74, 222, 128, 1.0), 3px 3px 10px rgba(0, 0, 0, 1.0);">transparent</span>, <span class="font-bold" style="color: #60a5fa; text-shadow: 0 0 25px rgba(96, 165, 250, 1.0), 3px 3px 10px rgba(0, 0, 0, 1.0);">data-driven</span> forest rights monitoring and empowerment';
+      }
+    }
+    
+    // Language toggle event listener
+    document.getElementById('langToggle').addEventListener('click', function() {
+      currentLang = currentLang === 'en' ? 'hi' : 'en';
+      translatePage();
+      
+      // Add smooth transition effect
+      document.body.style.opacity = '0.9';
+      setTimeout(() => {
+        document.body.style.opacity = '1';
+      }, 150);
+    });
+    
+    // Initialize page in English on load
+    document.addEventListener('DOMContentLoaded', function() {
+      translatePage();
+    });
+  </script>
+</body>
+</html>

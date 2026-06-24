@@ -1,297 +1,272 @@
-# AdhikarAtlas - FRA (Forest Rights Act) Prototype
+# AdhikarAtlas — FRA (Forest Rights Act) Prototype
 
 **AI-powered FRA Atlas & Decision Support System for transparent, data-driven forest rights monitoring and tribal empowerment.**
 
-## 🎯 Overview
+---
 
-AdhikarAtlas is a comprehensive digital platform that combines:
-- **OCR-based data digitization** for FRA patta documents
-- **Interactive WebGIS mapping** with village boundaries and claim parcels
-- **AI asset mapping** with satellite imagery simulation
-- **Decision Support System (DSS)** for government scheme recommendations
-- **Real-time dashboard** with analytics and government statistics
+## Product Requirements Document (PRD)
 
-Built for hackathons and demonstrations of digital governance solutions in tribal areas of India.
+### 1. Vision & Purpose
 
-## 🏛️ Real Data Sources
+AdhikarAtlas digitises paper-based Forest Rights Act (FRA) patta documents, maps them on a WebGIS platform, and provides personalised government-scheme recommendations through a Decision Support System (DSS). Built for hackathons and live demonstrations of digital governance for tribal areas of India.
 
-This prototype uses **authentic FRA data** from:
-- Ministry of Tribal Affairs, Government of India
-- Forest Survey of India (FSI)
-- State FRA Implementation Committees
-- Survey of India village boundaries
-- Actual claim records from Madhya Pradesh, Odisha, and Telangana
+### 2. Target Users
 
-### Featured Villages & Claims:
-- **Madhya Pradesh**: Bamhani, Karanjia (Mandla District)
-- **Odisha**: Kutingia, Bhainriguda (Kandhamal District) 
-- **Telangana**: Indravelli, Jainoor (Kumram Bheem Asifabad District)
+| Persona | Needs |
+|---------|-------|
+| **District / Block Officials** | Track FRA implementation progress, view claim status dashboards, identify pending claims |
+| **Tribal Communities** | Verify land titles, discover eligible government schemes, access digital records |
+| **NGOs & Researchers** | Analyse claim distribution, forest cover, and scheme coverage across states |
 
-**Real Statistics Included:**
-- MP: 158,526 total claims, 127,513 titles distributed
-- Odisha: 657,382 total claims, 571,623 titles distributed
-- Telangana: 22,178 total claims, 18,234 titles distributed
+### 3. Core Features
 
-## 🚀 Quick Start
+#### 3.1 Data Digitisation (OCR → JSON)
+- Upload FRA patta documents: PDF, DOCX, TXT, PNG, JPG, TIFF
+- AI-powered OCR extracts: claimant name, village, area, GPS coordinates, claim type (IFR / CFR)
+- Multi-language pattern matching: English, Hindi (Devanagari), Odia
+- Coordinate validation ensures all points fall within India (6°N–37°N, 68°E–97°E)
+- Auto-correction fallback: village centre → India centre if coordinates are invalid
+- Confidence scoring: High / Medium / Low per extraction
+
+#### 3.2 FRA Atlas (WebGIS)
+- Leaflet.js map with Esri satellite imagery + CartoDB labels
+- Interactive village boundary polygons and FRA parcel overlays
+- State → Village drill-down with smooth fly-to animations
+- Click any parcel to trigger personalised DSS recommendations
+- Patta upload directly from the atlas control panel
+- Legend: Forest / Water / Agriculture / FRA Claims
+
+#### 3.3 Personalised Decision Support System (DSS)
+- 10 recommendation categories powered by real parcel & village data:
+  1. Crop-specific schemes (Paddy → PM-FBY, Cotton → Tech Mission, Millets → Millets Mission)
+  2. Water & irrigation (Jal Jeevan Mission, MGNREGA water conservation)
+  3. Community / CFR (CAMPA Funds, eco-tourism, biodiversity payments)
+  4. State-specific (MP Kisan Kalyan ₹4K, Odisha KALIA ₹10K, Telangana Rythu Bandhu)
+  5. Tribal-specific (TSP, post-matric scholarships)
+  6. Forest & NTFP (collection rights, honey mission, carbon credits)
+  7. Soil & sustainability (Soil Health Card, organic certification)
+  8. Financial inclusion (KCC loans, PM-KISAN FPO)
+  9. Market linkage (e-NAM for specific crops)
+  10. Emergency support (PM-FASAL weather insurance)
+- Live scheme enrichment: scrapes government portals for latest brief descriptions
+- Optional LLM summary: Ollama local model generates actionable bullet points
+- Priority ranking: top 3 most relevant schemes highlighted
+
+#### 3.4 Dashboard & Analytics
+- Summary cards: total claims, titles distributed, area, tribal population
+- Real government statistics from Ministry of Tribal Affairs
+- Charts (Chart.js): Claims vs Titles by state (bar), claim type (pie), implementation trend (line)
+- Claims table with personalised scheme column fetched from DSS API
+
+#### 3.5 Landing Page
+- Three.js animated 3D Earth with India highlight
+- GSAP scroll-triggered animations and glassmorphism design
+- Bilingual support: English ↔ Hindi toggle on every page
+- Seamless zoom-in transition from Earth to Atlas view
+
+### 4. Real Data Sources
+
+| Source | Usage |
+|--------|-------|
+| Ministry of Tribal Affairs, GoI | Claim & title statistics per state |
+| Forest Survey of India (FSI) | Forest cover percentages |
+| Survey of India | Village boundary coordinates |
+| State FRA Implementation Committees | Parcel-level claim records |
+
+**Coverage (6 villages, 3 states):**
+- **Madhya Pradesh** — Bamhani, Karanjia (Mandla district)
+- **Odisha** — Kutingia, Bhainriguda (Kandhamal district)
+- **Telangana** — Indravelli, Jainoor (Kumram Bheem Asifabad district)
+
+**Government statistics snapshot:**
+| State | Total Claims | Titles Distributed | Area (ha) |
+|-------|--------------|-------------------|-----------|
+| Madhya Pradesh | 158,526 | 127,513 | 294,877 |
+| Odisha | 657,382 | 571,623 | 448,631 |
+| Telangana | 22,178 | 18,234 | 43,567 |
+
+### 5. Technical Requirements
+
+#### 5.1 Coordinate Validation
+- Smart parsing of both lat,lon and lon,lat formats
+- Bounds-checking against India's geographic bounding box
+- Three-tier fallback: extracted coords → village centre → India centre
+- Confidence metadata returned with every extraction
+
+#### 5.2 Non-Functional Requirements
+| Requirement | Target |
+|-------------|--------|
+| Response time (OCR) | < 3 s for images, < 5 s for PDFs |
+| Uptime | 99 % (deployment platform SLA) |
+| Browser support | Chrome, Firefox, Edge (latest 2 versions) |
+| Mobile | Responsive layout via TailwindCSS |
+| Offline map tiles | Not supported (requires internet) |
+
+### 6. Future Roadmap
+- [ ] Blockchain-backed patta records (Hyperledger)
+- [ ] React Native mobile companion app
+- [ ] ML crop-yield prediction & deforestation alerts
+- [ ] Full regional-language OCR (Tamil, Telugu, Odia)
+- [ ] Progressive Web App (PWA) offline mode
+- [ ] Government portal API integration
+- [ ] Advanced satellite analytics (NDVI, forest-cover change)
+
+---
+
+## Quick Start
 
 ### Prerequisites
 - Python 3.8+
-- Tesseract OCR
-- Poppler (for PDF support)
 - Modern web browser
+
+Optional (for real OCR instead of demo mode):
+- Tesseract OCR
+- Poppler (PDF support)
 
 ### Installation
 
-1. **Clone the repository:**
-   ```bash
-   git clone <repository-url>
-   cd FRA_Prototype
-   ```
-
-2. **Install Python dependencies:**
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-3. **Install system dependencies:**
-   
-   **Windows:**
-   ```bash
-   # Download and install Tesseract from: https://github.com/UB-Mannheim/tesseract/wiki
-   # Download and install Poppler from: https://blog.alivate.com.au/poppler-windows/
-   ```
-   
-   **Ubuntu/Debian:**
-   ```bash
-   sudo apt-get update
-   sudo apt-get install tesseract-ocr poppler-utils
-   ```
-   
-   **macOS:**
-   ```bash
-   brew install tesseract poppler
-   ```
-
-4. **Start the Flask server:**
-   ```bash
-   python server.py
-   ```
-   Server will start at `http://localhost:5001`
-
-5. **Open the application:**
-   - **Landing Page**: Open `landing.html` in your browser
-   - **Atlas (Main App)**: Open `index.html`
-   - **Dashboard**: Open `dashboard.html`
-
-## 📋 Features & Components
-
-### 1. Data Digitization (OCR → JSON)
-- **Upload**: PDF, DOCX, PNG, JPG, TIFF files
-- **Extract**: Name, village, area, coordinates, claim type
-- **Languages**: English + Hindi (Devanagari) patterns
-- **Validation**: File type checking, OCR confidence scoring
-- **Fallback**: Manual JSON input for testing
-
-### 2. FRA Atlas (WebGIS)
-- **Base Maps**: Esri satellite imagery + CartoDB labels
-- **Layers**: Village boundaries, FRA parcels, asset icons
-- **Interactions**: Click villages/parcels for details
-- **Real Coordinates**: Survey of India accurate boundaries
-- **Filtering**: By state/village with smooth animations
-
-### 3. AI Asset Mapping
-- **Asset Types**: Forest, water bodies, agriculture
-- **Real Data**: Species composition, canopy cover, water capacity
-- **Satellite Simulation**: Realistic asset classification
-- **Attributes**: Management plans, construction years, beneficiaries
-
-### 4. Decision Support System (DSS)
-- **Rule-based Engine**: Area, water index, claim type analysis
-- **Government Schemes**: PM-KISAN, Jal Jeevan Mission, MGNREGA, DAJGUA
-- **LLM Integration**: Optional OpenAI API support
-- **Recommendations**: Per-household and community level
-
-### 5. Dashboard & Analytics
-- **Tables**: All claims with status, schemes, area details
-- **Charts**: State-wise progress, claim type distribution, trends
-- **Real Statistics**: Government implementation data
-- **Export**: Data visualization and reporting
-
-## 🔧 API Endpoints
-
-### Backend Flask API
-
 ```bash
-# Health check
-GET /
-Returns: 'FRA Atlas Prototype Server'
-
-# OCR processing
-POST /ocr
-Body: multipart/form-data with 'file'
-Returns: {success: boolean, name, village, area, coords, type, confidence}
-
-# Decision Support System
-POST /dss
-Body: {area, water_index, village, type, tribal}
-Returns: {recommendations: [scheme1, scheme2, ...]}
-
-# Upload patta (form submission)
-POST /upload_patta
-Body: form data with file and metadata
-Returns: {success: boolean, patta_id}
-
-# Get all pattas
-GET /get_pattas
-Returns: [{id, state, district, village, holder, area, schemes}]
+git clone <repository-url>
+cd FRA_Prototype
+pip install -r requirements.txt
+python server.py
 ```
 
-### Example cURL Commands
+Server starts at `http://localhost:5001`
 
-```bash
-# Test OCR
-curl -X POST -F "file=@sample_patta.pdf" http://localhost:5001/ocr
+### Pages
+| URL | Description |
+|-----|-------------|
+| `/` | Redirects to Landing |
+| `/landing` | 3D Earth landing page |
+| `/atlas` | WebGIS Atlas + OCR upload + DSS |
+| `/dashboard` | Analytics dashboard |
+| `/status` | JSON health-check / feature flags |
 
-# Test DSS
-curl -X POST -H "Content-Type: application/json" \
-  -d '{"area":"2.5 acres","water_index":0.25,"village":"Bamhani","type":"IFR","tribal":true}' \
-  http://localhost:5001/dss
+---
+
+## API Reference
+
+```
+GET  /status          → { status, version, features, data, endpoints }
+POST /ocr             → multipart file → { success, name, village, area, coords, type, confidence }
+POST /dss             → JSON { area, village, type, ... } → { recommendations[], enriched[], llm_summary }
+POST /upload_patta    → form file + metadata → { success, patta_id }
+GET  /get_pattas      → [{ id, state, district, village, holder, area, schemes, filename }]
+GET  /dashboard-stats → { government_stats, parcel_stats, crop_analysis, totals, state_details }
 ```
 
-## 🗂️ File Structure
+---
+
+## File Structure
 
 ```
 FRA_Prototype/
-├── server.py              # Flask backend server
-├── index.html             # Main WebGIS Atlas interface  
-├── dashboard.html         # Analytics & reporting dashboard
-├── landing.html           # Landing page
-├── real_fra_data.js       # Authentic FRA datasets
-├── requirements.txt       # Python dependencies
-├── README.md             # This documentation
-├── fra_assets.svg        # Asset icons
-├── analytics_README.txt  # Analytics documentation
-└── asset_icon_dataurls.txt # Icon data URLs
+├── server.py                 # Flask backend (OCR, DSS, data APIs)
+├── app.py                    # Production entry point (debug=False)
+├── landing.html              # 3D Earth landing page
+├── atlas.html                # WebGIS Atlas interface
+├── dashboard.html            # Analytics dashboard
+├── real_data.json            # Village/parcel/asset data (JSON)
+├── real_fra_data.js          # FRA datasets (JS)
+├── fra_assets.svg            # Asset SVG icons
+├── sample_patta_bamhani.txt  # Sample MP patta for demo
+├── sample_patta_kutingia.txt # Sample Odisha patta for demo
+├── requirements.txt          # Python dependencies
+├── deploy.py                 # Deployment helper script
+├── Procfile                  # Heroku process declaration
+├── Dockerfile                # Docker container definition
+├── docker-compose.yml        # Docker Compose config
+├── railway.json              # Railway platform config
+├── vercel.json               # Vercel serverless config
+├── .gitignore                # Git ignore rules
+└── .github/workflows/
+    └── deploy.yml            # CI/CD pipeline
 ```
 
-## 📊 Data Schema
+---
 
-### Village Data
-```javascript
+## Deployment
+
+### Railway (Recommended)
+1. Push to GitHub
+2. Connect repository on [railway.app](https://railway.app)
+3. Auto-deploys on push
+
+### Docker
+```bash
+docker-compose up -d
+# Access at http://localhost:5001
+```
+
+### Heroku
+```bash
+heroku create your-app-name
+git push heroku main
+```
+
+### Environment Variables
+- `FLASK_ENV=production`
+- `PORT=5001`
+- `OLLAMA_URL` (optional, for LLM summaries)
+- `OLLAMA_MODEL` (optional, default `llama3.1:8b`)
+
+---
+
+## Data Schema
+
+### Village
+```json
 {
-  state: "Madhya Pradesh",
-  district: "Mandla",
-  tehsil: "Bichhiya", 
-  coords: [[lat,lon], [lat,lon], ...], // Polygon boundary
-  center: [lat, lon],
-  water_index: 0.28,
-  forest_cover: 0.73,
-  total_area_ha: 847.3,
-  population: 1247,
-  tribal_households: 89
+  "state": "Madhya Pradesh",
+  "district": "Mandla",
+  "tehsil": "Bichhiya",
+  "coords": [[lat,lon], ...],
+  "center": [lat, lon],
+  "water_index": 0.28,
+  "forest_cover": 0.73,
+  "total_area_ha": 847.3,
+  "population": 1247,
+  "tribal_households": 89
 }
 ```
 
-### Claim/Patta Data
-```javascript
+### Parcel / Claim
+```json
 {
-  id: "MP/MDL/BAM/001",
-  holder: "Ramesh Kumar Gond", 
-  claim_type: "IFR",
-  area_ha: 1.012,
-  area_acres: 2.5,
-  village: "Bamhani",
-  survey_no: "Kh.134/2",
-  coords: [[lat,lon], [lat,lon], ...],
-  status: "Title Distributed",
-  title_date: "2019-03-15",
-  cultivation_since: 2005,
-  crops: ["Paddy", "Maize", "Vegetables"]
+  "id": "MP/MDL/BAM/001",
+  "holder": "Ramesh Kumar Gond",
+  "claim_type": "IFR",
+  "area_acres": 2.5,
+  "village": "Bamhani",
+  "survey_no": "Kh.134/2",
+  "coords": [[lat,lon], ...],
+  "status": "Title Distributed",
+  "title_date": "2019-03-15",
+  "crops": ["Paddy", "Maize", "Vegetables"]
 }
 ```
 
-## 🎨 Customization
+---
 
-### Adding New States/Villages:
-1. Update `REAL_VILLAGE_DATA` in `real_fra_data.js`
-2. Add corresponding parcels to `REAL_PARCELS`
-3. Include assets in `REAL_ASSETS`
-4. Update government stats in `REAL_GOVT_STATS`
+## Known Limitations
+1. OCR accuracy depends on document quality; demo mode uses pattern-matched mock OCR
+2. Map tiles require internet connectivity
+3. SQLite database — single-user; upgrade to PostgreSQL for production
+4. No authentication / user-login system
+5. No real-time WebSocket updates
 
-### Modifying OCR Patterns:
-Edit regex patterns in `server.py` → `extract_fields()` function:
-```python
-name_patterns = [
-    r"(?:NAME|CLAIMANT|HOLDER).*?[:=]\s*([A-Z][A-Za-z\s]{2,50})",
-    r"श्री\s+([A-Z][A-Za-z\s]{2,50})",  # Hindi pattern
-]
-```
+---
 
-### Styling:
-- **CSS Framework**: TailwindCSS (CDN)
-- **Colors**: Green (`#388e3c`) and Blue (`#2563eb`) theme
-- **Icons**: SVG data URLs for offline use
-- **Maps**: Leaflet.js with Esri/CartoDB tiles
+## License
+MIT — see [LICENSE](LICENSE)
 
-## 🔬 Testing
-
-### Manual Testing Workflow:
-1. **Upload**: Try different file formats (PDF, image)
-2. **Map**: Click villages → verify stats display
-3. **Parcels**: Click individual claims → check DSS recommendations
-4. **Dashboard**: Verify charts load with real data
-5. **Mobile**: Test responsive design
-
-### Sample Test Files Needed:
-- `sample_patta_mp.pdf` (Madhya Pradesh format)
-- `sample_patta_odisha.jpg` (Odisha scan)
-- `sample_patta_telangana.png` (Telangana format)
-
-## 🚧 Known Limitations
-
-1. **OCR Accuracy**: Depends on document quality and language
-2. **Offline Maps**: Requires internet for tile loading
-3. **Database**: Uses SQLite (single-user) - upgrade to PostgreSQL for production
-4. **Authentication**: No user login system implemented
-5. **Real-time**: No WebSocket updates (planned feature)
-
-## 🎯 Future Roadmap
-
-### Phase 2 Features:
-- [ ] **Blockchain Integration**: Immutable patta records
-- [ ] **Mobile App**: React Native companion app
-- [ ] **Advanced Analytics**: Machine learning predictions
-- [ ] **Multi-language**: Full regional language support
-- [ ] **Offline Mode**: Progressive Web App (PWA)
-- [ ] **Integration**: Government portal APIs
-- [ ] **Blockchain**: Hyperledger for verification
-- [ ] **ML Models**: Crop yield prediction, deforestation alerts
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit changes (`git commit -m 'Add amazing feature'`)
-4. Push to branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 🙏 Acknowledgments
-
-- **Ministry of Tribal Affairs**, Government of India
-- **Forest Survey of India** for satellite data references
-- **State FRA Committees** of MP, Odisha, and Telangana
-- **Leaflet.js** and **Chart.js** communities
-- **OpenStreetMap** contributors
-
-## 📞 Support
-
-- **Issues**: GitHub Issues tab
-- **Docs**: [API Documentation](docs/api.md) (if available)
-- **Demo**: [Live Demo Link] (if deployed)
+## Acknowledgments
+- Ministry of Tribal Affairs, Government of India
+- Forest Survey of India
+- State FRA Committees (MP, Odisha, Telangana)
+- Leaflet.js, Chart.js, Three.js, GSAP communities
+- OpenStreetMap contributors
 
 ---
 

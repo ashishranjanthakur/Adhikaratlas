@@ -39,3 +39,9 @@ Thumbs.db
 
 # Node
 node_modules/
+
+# Agent / IDE config (not project source)
+.gemini/
+.agent/
+.agents/
+.gsd/

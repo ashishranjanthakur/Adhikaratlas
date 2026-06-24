@@ -9,6 +9,8 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
   <!-- Three.js for 3D Earth Animation -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.155.0/three.min.js"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/chatbot.css">
   <style>
     /* Global styles */
     html {
@@ -19,16 +21,40 @@
       overflow-x: hidden;
     }
     
-    /* 3D Earth container */
+    /* 3D Earth container - Now relative to Hero section */
     #earth-container {
-      position: fixed;
-      top: 0;
-      left: 0;
       width: 100%;
       height: 100%;
-      z-index: 0;
+      z-index: 1;
       overflow: hidden;
-      opacity: 0.85; /* Slightly reduce Earth opacity to help text visibility */
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Narrative Speech Bubble */
+    .speech-bubble {
+        position: relative;
+        background: rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 30px;
+        padding: 40px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+    }
+
+    .speech-bubble::after {
+        content: '';
+        position: absolute;
+        bottom: 20%;
+        left: -20px;
+        width: 0;
+        height: 0;
+        border-top: 20px solid transparent;
+        border-bottom: 20px solid transparent;
+        border-right: 20px solid rgba(255, 255, 255, 0.05);
+        filter: drop-shadow(-1px 0 0 rgba(255, 255, 255, 0.1));
     }
     
     /* Animated elements */
@@ -39,11 +65,6 @@
     
     .animate-spin-medium{
       animation: animate-spin-medium 15s linear infinite;
-    }
-    
-    @keyframes float {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-15px); }
     }
     
     .animate-float {
@@ -208,15 +229,15 @@
       transition: width 0.3s ease;
     }
     
-    .nav-link:hover:after {
-      width: 100%;
+    /* National Emblem glow */
+    .emblem-glow {
+      filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.3)) brightness(1.2);
     }
   </style>
 </head>
-<body class="bg-gradient-to-b from-black via-slate-900 to-black text-gray-100">
+<body style="background: radial-gradient(circle at 10% 20%, rgb(4, 9, 30) 0%, rgb(18, 24, 43) 90%); background-attachment: fixed; color: white;">
 
-  <!-- 3D Earth Container -->
-  <div id="earth-container"></div>
+  <!-- 3D Earth Container moved inside Hero -->
   
   <!-- Preloaded Atlas (hidden iframe for seamless transition) -->
   <iframe id="atlas-iframe" src="atlas.html" style="position: fixed; inset: 0; width: 100vw; height: 100vh; border: 0; opacity: 0; pointer-events: none; z-index: 1; transition: opacity 0.6s ease;"></iframe>
@@ -225,73 +246,87 @@
   </div>
   
   <!-- NAV -->
-  <nav class="flex justify-between items-center px-8 py-4 bg-black/20 backdrop-blur-md fixed w-full z-20 border-b border-white/10">
-    <div class="font-bold text-2xl text-green-400 tracking-wide flex items-center gap-2">
-      <div class="w-8 h-8 bg-gradient-to-r from-green-500 to-blue-500 rounded-full flex items-center justify-center">
-        <span class="text-white text-sm font-bold">A</span>
+  <nav class="flex justify-between items-center px-10 py-6 bg-black/40 backdrop-blur-xl fixed w-full z-50 border-b border-white/5 shadow-2xl">
+    <div class="font-bold text-2xl text-green-400 tracking-wide flex items-center gap-3">
+      <div class="w-10 h-10 bg-gradient-to-br from-green-500 to-blue-600 rounded-xl flex items-center justify-center shadow-lg transform -rotate-3 hover:rotate-0 transition-all">
+        <span class="text-white text-lg font-bold">A</span>
       </div>
-      <span class="text-glow">AdhikarAtlas</span>
+      <span class="text-glow tracking-tighter">AdhikarAtlas</span>
     </div>
-      <div class="space-x-6 flex items-center">
-      <a href="#problem" class="nav-link text-green-300 hover:text-white font-medium transition-all" data-en="Problem" data-hi="समस्या">Problem</a>
-      <a href="#solution" class="nav-link text-green-300 hover:text-white font-medium transition-all" data-en="Solution" data-hi="समाधान">Solution</a>
-      <a href="#impact" class="nav-link text-green-300 hover:text-white font-medium transition-all" data-en="Impact" data-hi="प्रभाव">Impact</a>
-      <a href="atlas.html" id="atlasLinkNav" class="btn-gradient-green text-white px-5 py-2 rounded-lg hover:scale-105 transition-all font-medium" data-en="Atlas" data-hi="एटलस">Atlas</a>
-      <a href="dashboard.html" class="btn-gradient-blue text-white px-5 py-2 rounded-lg hover:scale-105 transition-all font-medium" data-en="Dashboard" data-hi="डैशबोर्ड">Dashboard</a>
-      
-      <!-- Language Toggle -->
-      <button id="langToggle" class="bg-black text-white px-4 py-2 rounded-lg 
-         hover:bg-gray-800 transition-all duration-300 font-semibold 
-         flex items-center gap-2 shadow-lg hover:shadow-xl transform hover:scale-105 
-         border border-gray-600/50">
-        <span class="text-lg">🇮🇳</span>
-        <span id="langText" class="font-bold">हिंदी</span>
-      </button>
+    
+    <div class="flex items-center gap-8">
+      <div class="hidden md:flex space-x-8 items-center">
+        <a href="#problem" class="nav-link text-gray-300 hover:text-white font-medium transition-all" data-en="Problem" data-hi="समस्या">Problem</a>
+        <a href="#solution" class="nav-link text-gray-300 hover:text-white font-medium transition-all" data-en="Solution" data-hi="समाधान">Solution</a>
+        <a href="#reach" class="nav-link text-gray-300 hover:text-white font-medium transition-all" data-en="Reach" data-hi="पहुंच">Reach</a>
+      </div>
+
+      <div class="flex items-center gap-4 pl-6 border-l border-white/10">
+        <a href="atlas.html" id="atlasLinkNav" class="bg-white/5 hover:bg-white/10 text-white px-6 py-2.5 rounded-full border border-white/10 transition-all font-semibold" data-en="Atlas" data-hi="एटलस">Atlas</a>
+        <a href="/login" class="btn-gradient-blue text-white px-7 py-2.5 rounded-full hover:scale-105 transition-all font-bold shadow-xl flex items-center gap-2">
+            <i class="fa-solid fa-sign-in-alt"></i>
+            <span data-en="Sign In" data-hi="साइन इन">Sign In</span>
+        </a>
+        
+        <!-- Language Toggle -->
+        <button id="langToggle" class="bg-white/5 text-white w-12 h-12 rounded-full border border-white/10 hover:bg-white/10 transition-all flex items-center justify-center">
+          <span id="langText" class="text-xs font-bold">HI</span>
+        </button>
+
+        <!-- National Emblem Overlay -->
+        <div class="ml-2 pl-4 border-l border-white/10 hidden lg:block">
+            <img src="/assets/media__1774778476229.png" alt="National Emblem" class="h-14 emblem-glow hover:scale-110 transition-all">
+        </div>
+      </div>
     </div>
   </nav>
 
-  <!-- HERO -->
-  <section class="h-screen flex flex-col justify-center items-center relative" id="hero">
-    <!-- Earth will be displayed in the background via earth-container -->
-    
-    <!-- Floating Particles -->
-    <div class="floating-particles">
-      <div class="particle" style="width: 4px; height: 4px; left: 10%; animation-delay: 0s;"></div>
-      <div class="particle" style="width: 6px; height: 6px; left: 20%; animation-delay: 2s;"></div>
-      <div class="particle" style="width: 3px; height: 3px; left: 30%; animation-delay: 4s;"></div>
-      <div class="particle" style="width: 5px; height: 5px; left: 40%; animation-delay: 6s;"></div>
-      <div class="particle" style="width: 4px; height: 4px; left: 50%; animation-delay: 8s;"></div>
-      <div class="particle" style="width: 7px; height: 7px; left: 60%; animation-delay: 10s;"></div>
-      <div class="particle" style="width: 3px; height: 3px; left: 70%; animation-delay: 12s;"></div>
-      <div class="particle" style="width: 5px; height: 5px; left: 80%; animation-delay: 14s;"></div>
-      <div class="particle" style="width: 4px; height: 4px; left: 90%; animation-delay: 16s;"></div>
+  <!-- HERO SELECTION: Farmer Speaking Narrative -->
+  <section class="min-h-screen flex items-center justify-center pt-20 px-8 relative z-10 overflow-hidden" id="hero">
+    <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 items-center gap-12">
+        
+        <!-- Farmer Side -->
+        <div class="lg:col-span-6 flex flex-col items-center lg:items-end relative">
+            <img src="/assets/media__1774778362288.png" alt="Empowered Farmer" class="w-full max-w-2xl drop-shadow-2xl animate-float relative z-10 border-b-8 border-green-500/20 rounded-3xl">
+            <div class="absolute -bottom-10 right-0 w-3/4 h-20 bg-green-500/10 blur-3xl -z-10"></div>
+        </div>
+
+        <!-- Narrative Content -->
+        <div class="lg:col-span-6 flex flex-col gap-8">
+            <div class="speech-bubble mb-8">
+                <h1 id="hero-title" class="text-6xl md:text-8xl font-black mb-4 tracking-tighter text-white drop-shadow-lg" data-en="AdhikarAtlas" data-hi="अधिकारएटलस">
+                    AdhikarAtlas
+                </h1>
+                <h2 id="hero-subtitle" class="text-2xl md:text-3xl font-bold bg-gradient-to-r from-green-400 to-blue-500 bg-clip-text text-transparent mb-6" data-en="Mapping Rights, Empowering Tribals" data-hi="अधिकारों की मैपिंग, आदिवासियों का सशक्तिकरण">
+                    Mapping Rights, Empowering Tribals
+                </h2>
+                <p id="hero-description" class="text-lg md:text-xl text-gray-200 leading-relaxed font-medium mb-8 border-l-4 border-green-400 pl-6 bg-white/5 py-4 rounded-r-xl" data-en="AI-powered FRA Atlas & Decision Support System for transparent, data-driven forest rights monitoring and empowerment" data-hi="पारदर्शी, डेटा-संचालित वन अधिकार निगरानी और सशक्तिकरण के लिए AI-संचालित FRA एटलस और निर्णय सहायता प्रणाली">
+                    AI-powered FRA Atlas & Decision Support System for transparent, data-driven forest rights monitoring and empowerment
+                </p>
+                <div id="hero-buttons" class="flex flex-wrap gap-5">
+                    <a href="#reach" class="btn-gradient-green text-white px-10 py-4 rounded-full text-lg font-bold shadow-2xl hover:scale-105 transition-all">
+                        Explore Reach
+                    </a>
+                    <a href="atlas.html" id="atlasLinkHero" class="bg-white/10 backdrop-blur-md text-white px-10 py-4 rounded-full border border-white/20 text-lg font-bold hover:bg-white/20 transition-all">
+                        Open Atlas
+                    </a>
+                </div>
+            </div>
+
+            <!-- Integrated Small Earth -->
+            <div class="relative w-full h-[500px] flex items-center justify-start overflow-visible">
+               <div id="earth-container" class="w-full h-full max-w-[600px] relative overflow-visible">
+                    <!-- Three.js will inject here -->
+                    <div class="absolute inset-0 bg-blue-500/5 rounded-full blur-3xl -z-10"></div>
+               </div>
+               <div class="ml-8 hidden xl:block">
+                   <div class="text-xs font-bold text-blue-400 tracking-[0.3em] uppercase mb-2">Technical Core</div>
+                   <div class="text-sm text-gray-400 max-w-[200px]">Real-time GIS integration & spatial analytics powering land tenure security.</div>
+               </div>
+            </div>
+        </div>
     </div>
-    
-    <!-- Minimal Text Content -->
-    <div class="relative z-10 text-center max-w-6xl mx-auto px-6">
-    <div class="hero-text-enhanced">
-      <!-- Main Title with Enhanced Visibility -->
-      <h1 id="hero-title" class="text-6xl md:text-8xl font-bold mb-6 tracking-wide opacity-0" style="letter-spacing: 4px; color: white; text-shadow: 0 0 50px rgba(255, 255, 255, 1.0), 0 0 100px rgba(34, 197, 94, 0.8), 4px 4px 15px rgba(0, 0, 0, 1.0); font-family: 'Inter', system-ui, sans-serif; filter: drop-shadow(0 0 30px rgba(255, 255, 255, 0.8)); font-weight: 900;" data-en="AdhikarAtlas" data-hi="अधिकारएटलस">AdhikarAtlas</h1>
-      
-      <!-- Subtitle with High Contrast -->
-      <h2 id="hero-subtitle" class="text-2xl md:text-3xl font-semibold text-white mb-8 opacity-0" style="text-shadow: 0 0 40px rgba(255, 255, 255, 1.0), 0 0 80px rgba(255, 255, 255, 0.6), 3px 3px 12px rgba(0, 0, 0, 1.0); font-family: 'Inter', system-ui, sans-serif; letter-spacing: 2px; filter: drop-shadow(0 0 25px rgba(255, 255, 255, 0.5)); font-weight: 600;" data-en="Mapping Rights, Empowering Tribals" data-hi="अधिकारों की मैपिंग, आदिवासियों का सशक्तिकरण">Mapping Rights, Empowering Tribals</h2>
-      
-      <!-- Description with Maximum Contrast -->
-      <p id="hero-description" class="text-lg md:text-xl text-white max-w-4xl mx-auto mb-12 leading-relaxed font-medium opacity-0" style="text-shadow: 0 0 35px rgba(255, 255, 255, 0.9), 3px 3px 12px rgba(0, 0, 0, 1.0); font-family: 'Inter', system-ui, sans-serif; filter: drop-shadow(0 0 20px rgba(255, 255, 255, 0.4)); font-weight: 500;" data-en="AI-powered FRA Atlas & Decision Support System for transparent, data-driven forest rights monitoring and empowerment" data-hi="पारदर्शी, डेटा-संचालित वन अधिकार निगरानी और सशक्तिकरण के लिए AI-संचालित FRA एटलस और निर्णय सहायता प्रणाली">
-        AI-powered FRA Atlas & Decision Support System for <span class="font-bold" style="color: #4ade80; text-shadow: 0 0 25px rgba(74, 222, 128, 1.0), 3px 3px 10px rgba(0, 0, 0, 1.0);">transparent</span>, <span class="font-bold" style="color: #60a5fa; text-shadow: 0 0 25px rgba(96, 165, 250, 1.0), 3px 3px 10px rgba(0, 0, 0, 1.0);">data-driven</span> forest rights monitoring and empowerment
-      </p>
-      
-      <!-- Enhanced Action Buttons -->
-      <div id="hero-buttons" class="flex flex-col md:flex-row justify-center gap-6 opacity-0">
-        <a href="#problem" class="bg-green-500/90 backdrop-blur-sm text-white px-10 py-4 rounded-full shadow-2xl transition-all duration-300 text-xl font-semibold transform hover:scale-110 hover:bg-green-400/95 border border-green-300/50 hover:shadow-green-500/50" data-en="Learn More" data-hi="और जानें">
-          Learn More
-        </a>
-        <a href="atlas.html" id="atlasLinkHero" class="bg-blue-500/90 backdrop-blur-sm text-white px-10 py-4 rounded-full shadow-2xl transition-all duration-300 text-xl font-semibold transform hover:scale-110 hover:bg-blue-400/95 border border-blue-300/50 hover:shadow-blue-500/50" data-en="Explore Atlas" data-hi="एटलस देखें">
-          Explore Atlas
-        </a>
-      </div>
-    </div>
-    </div>
+  </section>
     
     <!-- Enhanced Scroll indicator -->
     <div class="absolute bottom-8 left-1/2 transform -translate-x-1/2">
@@ -305,122 +340,97 @@
   </section>
   
 
-  <!-- PROBLEM SECTION -->
-  <section id="problem" class="relative min-h-screen flex flex-col justify-center items-center px-4 py-32">
-  <div class="absolute inset-0 bg-gradient-to-b from-slate-900 to-blue-900 opacity-10"></div>
-  <div class="relative z-10"></div>
-    <!-- Background pattern -->
-    <div class="absolute inset-0 opacity-5">
-      <div class="absolute inset-0" style="background-image: url('data:image/svg+xml,%3Csvg width="20" height="20" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"%3E%3Cg fill="%23ffffff" fill-opacity="0.3" fill-rule="evenodd"%3E%3Ccircle cx="3" cy="3" r="3"/%3E%3Ccircle cx="13" cy="13" r="3"/%3E%3C/g%3E%3C/svg%3E'); background-size: 20px 20px;"></div>
-    </div>
-    
-    <div class="max-w-3xl mx-auto text-center relative z-10">
-      <div class="hero-text-enhanced">
-        <h2 class="text-5xl font-bold text-white mb-8 tracking-tight" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 50px rgba(255, 255, 255, 1.0), 0 0 100px rgba(34, 197, 94, 0.8), 4px 4px 15px rgba(0, 0, 0, 1.0); filter: drop-shadow(0 0 30px rgba(255, 255, 255, 0.6)); font-weight: 900;" data-en="The Problem" data-hi="समस्या">The Problem</h2>
-        <p class="text-xl text-white mb-10 leading-relaxed font-semibold" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 35px rgba(255, 255, 255, 0.9), 3px 3px 12px rgba(0, 0, 0, 1.0); filter: drop-shadow(0 0 20px rgba(255, 255, 255, 0.4)); font-weight: 600;" data-en="Scattered, paper-based FRA pattas, no central digital record, and lack of decision support make it hard for authorities and tribals to track rights, monitor progress, and access government schemes." data-hi="बिखरे हुए, कागज़ आधारित FRA पट्टे, कोई केंद्रीय डिजिटल रिकॉर्ड नहीं, और निर्णय सहायता की कमी से अधिकारियों और आदिवासियों के लिए अधिकारों को ट्रैक करना, प्रगति की निगरानी करना और सरकारी योजनाओं तक पहुंच बनाना कठिन हो जाता है।">
-          Scattered, paper-based FRA pattas, no central digital record, and lack of decision support make it hard for authorities and tribals to track rights, monitor progress, and access government schemes.
-        </p>
-      </div>
-      <div class="flex flex-wrap justify-center gap-8 mt-12">
-        <div class="feature-card bg-black/40 backdrop-blur-md rounded-xl shadow-xl p-8 w-72 flex flex-col items-center fade-in border border-green-500/30 hover:border-green-400/60">
-          <div class="w-20 h-20 bg-green-900/70 rounded-full flex items-center justify-center mb-6 shadow-lg shadow-green-900/40">
-            <img src="https://cdn-icons-png.flaticon.com/512/2965/2965358.png" class="w-12" alt="Pattas">
-          </div>
-          <span class="font-bold text-white text-xl" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 25px rgba(255, 255, 255, 0.8), 3px 3px 8px rgba(0, 0, 0, 1.0); font-weight: 700;" data-en="Scattered Pattas" data-hi="बिखरे पट्टे">Scattered Pattas</span>
-          <p class="text-white mt-3 text-base font-medium" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 20px rgba(255, 255, 255, 0.6), 2px 2px 6px rgba(0, 0, 0, 1.0); font-weight: 500;" data-en="Paper-based documents are difficult to maintain and easily damaged or lost" data-hi="कागज़ आधारित दस्तावेज़ों को बनाए रखना कठिन है और वे आसानी से क्षतिग्रस्त या खो जाते हैं">Paper-based documents are difficult to maintain and easily damaged or lost</p>
+  <!-- REACH SECTION: India Wide Digital Mapping -->
+  <section id="reach" class="relative min-h-screen flex items-center justify-center py-32 overflow-hidden">
+    <div class="absolute inset-0 bg-blue-600/5 -z-10"></div>
+    <div class="max-w-7xl mx-auto px-10 grid grid-cols-1 lg:grid-cols-2 gap-20 items-center">
+        
+        <div class="order-2 lg:order-1">
+            <h2 class="text-5xl font-black text-white mb-8 tracking-tighter" data-en="Pan-India Digital Governance" data-hi="अखिल भारतीय डिजिटल शासन">
+                Pan-India Digital Governance
+            </h2>
+            <div class="space-y-6">
+                <div class="bg-white/5 backdrop-blur-md p-6 rounded-2xl border border-white/10 flex gap-6 hover:bg-white/10 transition-all group">
+                    <div class="w-12 h-12 bg-green-500/20 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-all text-green-400">
+                        <i class="fa-solid fa-map-location-dot text-2xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-bold text-white mb-2" data-en="State-Wise Precision" data-hi="राज्य-वार शुद्धता">State-Wise Precision</h3>
+                        <p class="text-gray-400 leading-relaxed" data-en="A unified platform standardizing Forest Rights implementation across all forest-dwelling states of India." data-hi="भारत के सभी वन-निवासी राज्यों में वन अधिकार कार्यान्वयन को मानकीकृत करने वाला एक एकीकृत मंच।">
+                            A unified platform standardizing Forest Rights implementation across all forest-dwelling states of India.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="bg-white/5 backdrop-blur-md p-6 rounded-2xl border border-white/10 flex gap-6 hover:bg-white/10 transition-all group">
+                    <div class="w-12 h-12 bg-blue-500/20 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-all text-blue-400">
+                        <i class="fa-solid fa-database text-2xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-bold text-white mb-2" data-en="Centralized Monitoring" data-hi="केंद्रीकृत निगरानी">Centralized Monitoring</h3>
+                        <p class="text-gray-400 leading-relaxed" data-en="Real-time data synchronization between local village authorities and state-level monitors." data-hi="स्थानीय ग्रामीण अधिकारियों और राज्य स्तर के मॉनिटरों के बीच रीयल-टाइम डेटा सिंक्रनाइज़ेशन।">
+                            Real-time data synchronization between local village authorities and state-level monitors.
+                        </p>
+                    </div>
+                </div>
+            </div>
         </div>
-        <div class="feature-card bg-black/40 backdrop-blur-md rounded-xl shadow-xl p-8 w-72 flex flex-col items-center fade-in border border-blue-500/30 hover:border-blue-400/60">
-          <div class="w-20 h-20 bg-blue-900/70 rounded-full flex items-center justify-center mb-6 shadow-lg shadow-blue-900/40">
-            <img src="https://cdn-icons-png.flaticon.com/512/535/535285.png" class="w-12" alt="No DSS">
-          </div>
-          <span class="font-bold text-white text-xl" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 25px rgba(255, 255, 255, 0.8), 3px 3px 8px rgba(0, 0, 0, 1.0); font-weight: 700;" data-en="No Central Data / DSS" data-hi="कोई केंद्रीय डेटा / DSS नहीं">No Central Data / DSS</span>
-          <p class="text-white mt-3 text-base font-medium" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 20px rgba(255, 255, 255, 0.6), 2px 2px 6px rgba(0, 0, 0, 1.0); font-weight: 500;" data-en="Lack of centralized system prevents proper tracking and decision support" data-hi="केंद्रीकृत प्रणाली की कमी उचित ट्रैकिंग और निर्णय सहायता को रोकती है">Lack of centralized system prevents proper tracking and decision support</p>
+
+        <div class="order-1 lg:order-2 relative">
+            <div class="absolute inset-0 bg-blue-500/20 blur-[120px] rounded-full"></div>
+            <img src="/assets/media__1774778279676.png" alt="India State Map" class="w-full drop-shadow-[0_0_50px_rgba(59,130,246,0.5)] transform hover:scale-105 transition-all duration-700">
         </div>
-      </div>
     </div>
   </section>
 
-  <!-- SOLUTION SECTION -->
-  <section id="solution" class="relative min-h-screen flex flex-col justify-center items-center px-4 py-32">
-    <div class="absolute inset-0 bg-gradient-to-b from-slate-900 to-blue-900 opacity-10"></div>
-  <div class="relative z-10"></div>
-    <!-- Background pattern -->
-    <div class="absolute inset-0 opacity-5">
-      <div class="absolute inset-0" style="background-image: url('data:image/svg+xml,%3Csvg width="20" height="20" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"%3E%3Cg fill="%23ffffff" fill-opacity="0.3" fill-rule="evenodd"%3E%3Ccircle cx="3" cy="3" r="3"/%3E%3Ccircle cx="13" cy="13" r="3"/%3E%3C/g%3E%3C/svg%3E'); background-size: 20px 20px;"></div>
-    </div>
-    
-    <div class="max-w-4xl mx-auto text-center relative z-10">
-      <div class="hero-text-enhanced">
-        <h2 class="text-5xl font-bold text-white mb-8 tracking-tight" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 50px rgba(255, 255, 255, 1.0), 0 0 100px rgba(34, 197, 94, 0.8), 4px 4px 15px rgba(0, 0, 0, 1.0); filter: drop-shadow(0 0 30px rgba(255, 255, 255, 0.6)); font-weight: 900;" data-en="The Solution" data-hi="समाधान">The Solution</h2>
-        <p class="text-xl text-white mb-10 leading-relaxed font-semibold" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 35px rgba(255, 255, 255, 0.9), 3px 3px 12px rgba(0, 0, 0, 1.0); filter: drop-shadow(0 0 20px rgba(255, 255, 255, 0.4)); font-weight: 600;" data-en="AdhikarAtlas uses AI OCR to digitize pattas, WebGIS to map and analyze claims, and a DSS to recommend government schemes for each household and community." data-hi="अधिकारएटलस पट्टों को डिजिटाइज़ करने के लिए AI OCR का उपयोग करता है, दावों को मैप और विश्लेषण करने के लिए WebGIS का उपयोग करता है, और प्रत्येक परिवार और समुदाय के लिए सरकारी योजनाओं की सिफारिश करने के लिए DSS का उपयोग करता है।">
-          AdhikarAtlas uses AI OCR to digitize pattas, WebGIS to map and analyze claims, and a DSS to recommend government schemes for each household and community.
+  <!-- IDENTITY SECTION: National Identity & Trust -->
+  <section id="identity" class="relative py-32 bg-green-900/5">
+    <div class="max-w-6xl mx-auto px-10 text-center">
+        <img src="/assets/media__1774778476229.png" alt="National Emblem" class="h-48 mx-auto mb-12 emblem-glow animate-float">
+        <h2 class="text-6xl font-black text-white mb-6 tracking-tighter" data-en="Satyameva Jayate" data-hi="सत्यमेव जयते">
+            Satyameva Jayate
+        </h2>
+        <p class="text-2xl text-green-400 font-bold mb-12 tracking-wide uppercase" data-en="Truth Alone Triumphs" data-hi="सत्य की ही जीत होती है">
+            Truth Alone Triumphs
         </p>
-      </div>
-      
-      <div class="flex flex-wrap justify-center gap-8 mt-12">
-        <div class="feature-card bg-black/40 backdrop-blur-md rounded-xl shadow-xl p-8 w-72 flex flex-col items-center fade-in border border-green-500/30 hover:border-green-400/60">
-          <div class="w-20 h-20 bg-green-900/70 rounded-full flex items-center justify-center mb-6 shadow-lg shadow-green-900/40">
-            <img src="https://cdn-icons-png.flaticon.com/512/1046/1046857.png" class="w-12" alt="AI OCR">
-          </div>
-          <span class="font-bold text-white text-xl" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 25px rgba(255, 255, 255, 0.8), 3px 3px 8px rgba(0, 0, 0, 1.0); font-weight: 700;" data-en="AI OCR" data-hi="AI OCR">AI OCR</span>
-          <p class="text-white mt-3 text-base font-medium" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 20px rgba(255, 255, 255, 0.6), 2px 2px 6px rgba(0, 0, 0, 1.0); font-weight: 500;" data-en="Advanced optical character recognition converts paper documents to structured digital data" data-hi="उन्नत ऑप्टिकल कैरेक्टर रिकग्निशन कागजी दस्तावेजों को संरचित डिजिटल डेटा में परिवर्तित करता है">Advanced optical character recognition converts paper documents to structured digital data</p>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-10">
+            <div class="glass-card p-8 border-t-4 border-green-500 rounded-3xl">
+                <i class="fa-solid fa-shield-halved text-4xl text-green-400 mb-6"></i>
+                <h3 class="text-xl font-bold text-white mb-4" data-en="Data Integrity" data-hi="डेटा अखंडता">Data Integrity</h3>
+                <p class="text-gray-400" data-en="Ensuring every forest title record is immutable and verifiable by official authorities." data-hi="यह सुनिश्चित करना कि प्रत्येक वन शीर्षक रिकॉर्ड अपरिवर्तनीय है और आधिकारिक अधिकारियों द्वारा सत्यापन योग्य है।">Ensuring every forest title record is immutable and verifiable by official authorities.</p>
+            </div>
+            <div class="glass-card p-8 border-t-4 border-blue-500 rounded-3xl">
+                <h3 class="text-xl font-bold text-white mb-4" data-en="Public Trust" data-hi="जन विश्वास">Public Trust</h3>
+                <p class="text-gray-400" data-en="Built on transparency and the constitutional mandate of the Forest Rights Act." data-hi="पारदर्शिता और वन अधिकार अधिनियम के संवैधानिक जनादेश पर आधारित।">Built on transparency and the constitutional mandate of the Forest Rights Act.</p>
+            </div>
+            <div class="glass-card p-8 border-t-4 border-purple-500 rounded-3xl">
+                <h3 class="text-xl font-bold text-white mb-4" data-en="Legal Validity" data-hi="कानूनी वैधता">Legal Validity</h3>
+                <p class="text-gray-400" data-en="Bridging the gap between paper documents and digital legal recognition." data-hi="कागजी दस्तावेजों और डिजिटल कानूनी मान्यता के बीच की खाई को पाटना।">Bridging the gap between paper documents and digital legal recognition.</p>
+            </div>
         </div>
-        
-        <div class="feature-card bg-black/40 backdrop-blur-md rounded-xl shadow-xl p-8 w-72 flex flex-col items-center fade-in border border-blue-500/30 hover:border-blue-400/60">
-          <div class="w-20 h-20 bg-blue-900/70 rounded-full flex items-center justify-center mb-6 shadow-lg shadow-blue-900/40">
-            <img src="https://cdn-icons-png.flaticon.com/512/684/684908.png" class="w-12" alt="WebGIS">
-          </div>
-          <span class="font-bold text-white text-xl" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 25px rgba(255, 255, 255, 0.8), 3px 3px 8px rgba(0, 0, 0, 1.0); font-weight: 700;" data-en="WebGIS Mapping" data-hi="WebGIS मैपिंग">WebGIS Mapping</span>
-          <p class="text-white mt-3 text-base font-medium" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 20px rgba(255, 255, 255, 0.6), 2px 2px 6px rgba(0, 0, 0, 1.0); font-weight: 500;" data-en="Interactive mapping solution with real-time visualization of tribal land rights" data-hi="आदिवासी भूमि अधिकारों के रीयल-टाइम विज़ुअलाइज़ेशन के साथ इंटरैक्टिव मैपिंग समाधान">Interactive mapping solution with real-time visualization of tribal land rights</p>
-        </div>
-        
-        <div class="feature-card bg-black/40 backdrop-blur-md rounded-xl shadow-xl p-8 w-72 flex flex-col items-center fade-in border border-green-500/30 hover:border-green-400/60">
-          <div class="w-20 h-20 bg-green-900/70 rounded-full flex items-center justify-center mb-6 shadow-lg shadow-green-900/40">
-            <img src="https://cdn-icons-png.flaticon.com/512/4712/4712109.png" class="w-12" alt="DSS">
-          </div>
-          <span class="font-bold text-white text-xl" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 25px rgba(255, 255, 255, 0.8), 3px 3px 8px rgba(0, 0, 0, 1.0); font-weight: 700;" data-en="AI DSS" data-hi="AI DSS">AI DSS</span>
-          <p class="text-white mt-3 text-base font-medium" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 20px rgba(255, 255, 255, 0.6), 2px 2px 6px rgba(0, 0, 0, 1.0); font-weight: 500;" data-en="Intelligent decision support system recommends personalized government schemes" data-hi="बुद्धिमान निर्णय सहायता प्रणाली व्यक्तिगत सरकारी योजनाओं की सिफारिश करती है">Intelligent decision support system recommends personalized government schemes</p>
-        </div>
-      </div>
     </div>
   </section>
 
-  <!-- IMPACT SECTION -->
-  <section id="impact" class="relative min-h-screen flex flex-col justify-center items-center px-4 py-32">
-    <div class="absolute inset-0 bg-gradient-to-b from-slate-900 to-blue-900 opacity-10"></div>
-  <div class="relative z-10"></div>
-    <!-- Background pattern -->
-    <div class="absolute inset-0 opacity-5">
-      <div class="absolute inset-0" style="background-image: url('data:image/svg+xml,%3Csvg width="20" height="20" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"%3E%3Cg fill="%23ffffff" fill-opacity="0.3" fill-rule="evenodd"%3E%3Ccircle cx="3" cy="3" r="3"/%3E%3Ccircle cx="13" cy="13" r="3"/%3E%3C/g%3E%3C/svg%3E'); background-size: 20px 20px;"></div>
-    </div>
-    
+  <!-- IMPACT SECTION: Empowerment Statistics -->
+  <section id="impact" class="relative py-32 overflow-hidden">
     <div class="max-w-4xl mx-auto text-center relative z-10">
-      <div class="hero-text-enhanced">
-        <h2 class="text-5xl font-bold text-white mb-8 tracking-tight" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 50px rgba(255, 255, 255, 1.0), 0 0 100px rgba(34, 197, 94, 0.8), 4px 4px 15px rgba(0, 0, 0, 1.0); filter: drop-shadow(0 0 30px rgba(255, 255, 255, 0.6)); font-weight: 900;" data-en="The Impact" data-hi="प्रभाव">The Impact</h2>
-        <p class="text-xl text-white mb-10 leading-relaxed font-semibold" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 35px rgba(255, 255, 255, 0.9), 3px 3px 12px rgba(0, 0, 0, 1.0); filter: drop-shadow(0 0 20px rgba(255, 255, 255, 0.4)); font-weight: 600;" data-en="Transparent monitoring, empowered tribal communities, and smarter, data-driven government action for forest rights." data-hi="पारदर्शी निगरानी, सशक्त आदिवासी समुदाय, और वन अधिकारों के लिए स्मार्ट, डेटा-संचालित सरकारी कार्रवाई।">
-          Transparent monitoring, empowered tribal communities, and smarter, data-driven government action for forest rights.
-        </p>
-      </div>
-      
-      <div class="flex flex-wrap justify-center gap-8 mt-12">
-        <div class="feature-card bg-black/40 backdrop-blur-md rounded-xl shadow-xl p-8 w-72 flex flex-col items-center fade-in border border-blue-500/30 hover:border-blue-400/60 transform transition-all hover:scale-105">
-          <div class="w-20 h-20 bg-blue-900/70 rounded-full flex items-center justify-center mb-6 shadow-lg shadow-blue-900/40">
+      <h2 class="text-5xl font-black text-white mb-12 tracking-tighter" data-en="The Impact" data-hi="प्रभाव">The Impact</h2>
+      <div class="flex flex-wrap justify-center gap-8">
+        <div class="feature-card bg-black/40 backdrop-blur-md rounded-xl shadow-xl p-8 w-72 flex flex-col items-center border border-blue-500/30">
+          <div class="w-20 h-20 bg-blue-900/70 rounded-full flex items-center justify-center mb-6">
             <img src="https://cdn-icons-png.flaticon.com/512/2917/2917998.png" class="w-12" alt="Empowerment">
           </div>
-          <span class="font-bold text-white text-xl" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 25px rgba(255, 255, 255, 0.8), 3px 3px 8px rgba(0, 0, 0, 1.0); font-weight: 700;" data-en="Empowered Tribals" data-hi="सशक्त आदिवासी">Empowered Tribals</span>
-          <p class="text-white mt-3 text-base font-medium" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 20px rgba(255, 255, 255, 0.6), 2px 2px 6px rgba(0, 0, 0, 1.0); font-weight: 500;" data-en="Communities gain access to their rights and beneficial government schemes" data-hi="समुदाय अपने अधिकारों और लाभकारी सरकारी योजनाओं तक पहुंच प्राप्त करते हैं">Communities gain access to their rights and beneficial government schemes</p>
+          <span class="font-bold text-white text-xl" data-en="Empowered Tribals" data-hi="सशक्त आदिवासी">Empowered Tribals</span>
         </div>
-        
-        <div class="feature-card bg-black/40 backdrop-blur-md rounded-xl shadow-xl p-8 w-72 flex flex-col items-center fade-in border border-green-500/30 hover:border-green-400/60 transform transition-all hover:scale-105">
-          <div class="w-20 h-20 bg-green-900/70 rounded-full flex items-center justify-center mb-6 shadow-lg shadow-green-900/40">
+        <div class="feature-card bg-black/40 backdrop-blur-md rounded-xl shadow-xl p-8 w-72 flex flex-col items-center border border-green-500/30">
+          <div class="w-20 h-20 bg-green-900/70 rounded-full flex items-center justify-center mb-6">
             <img src="https://cdn-icons-png.flaticon.com/512/535/535285.png" class="w-12" alt="Monitoring">
           </div>
-          <span class="font-bold text-white text-xl" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 25px rgba(255, 255, 255, 0.8), 3px 3px 8px rgba(0, 0, 0, 1.0); font-weight: 700;" data-en="Better Monitoring" data-hi="बेहतर निगरानी">Better Monitoring</span>
-          <p class="text-white mt-3 text-base font-medium" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 20px rgba(255, 255, 255, 0.6), 2px 2px 6px rgba(0, 0, 0, 1.0); font-weight: 500;" data-en="Transparent tracking of FRA implementation with real-time analytics" data-hi="रीयल-टाइम एनालिटिक्स के साथ FRA कार्यान्वयन की पारदर्शी ट्रैकिंग">Transparent tracking of FRA implementation with real-time analytics</p>
+          <span class="font-bold text-white text-xl" data-en="Better Monitoring" data-hi="बेहतर निगरानी">Better Monitoring</span>
+          <p class="text-white mt-3 text-base font-medium" data-en="Transparent tracking of FRA implementation with real-time analytics" data-hi="रीयल-टाइम एनालिटिक्स के साथ FRA कार्यान्वयन की पारदर्शी ट्रैकिंग">Transparent tracking of FRA implementation with real-time analytics</p>
         </div>
-        
-        <div class="feature-card bg-black/40 backdrop-blur-md rounded-xl shadow-xl p-8 w-72 flex flex-col items-center fade-in border border-blue-500/30 hover:border-blue-400/60 transform transition-all hover:scale-105">
-          <div class="w-20 h-20 bg-blue-900/70 rounded-full flex items-center justify-center mb-6 shadow-lg shadow-blue-900/40">
+        <div class="feature-card bg-black/40 backdrop-blur-md rounded-xl shadow-xl p-8 w-72 flex flex-col items-center border border-blue-500/30">
+          <div class="w-20 h-20 bg-blue-900/70 rounded-full flex items-center justify-center mb-6">
             <img src="https://cdn-icons-png.flaticon.com/512/1046/1046857.png" class="w-12" alt="Smart Govt">
           </div>
           <span class="font-bold text-white text-xl" style="font-family: 'Inter', system-ui, sans-serif; text-shadow: 0 0 25px rgba(255, 255, 255, 0.8), 3px 3px 8px rgba(0, 0, 0, 1.0); font-weight: 700;" data-en="Smart Government" data-hi="स्मार्ट सरकार">Smart Government</span>
@@ -580,15 +590,21 @@
     
     // 3D Earth Animation with Three.js
     function initEarth() {
-      // Scene setup
-      // Expose globals for transition animation
-      window.__earthScene = new THREE.Scene();
-      window.__earthCamera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
-      window.__earthRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      const container = document.getElementById('earth-container');
+      if (!container) return;
       
-      __earthRenderer.setSize(window.innerWidth, window.innerHeight);
+      const width = container.clientWidth || 600;
+      const height = container.clientHeight || 500;
+
+      // Scene setup
+      window.__earthScene = new THREE.Scene();
+      window.__earthCamera = new THREE.PerspectiveCamera(50, width / height, 0.1, 1000);
+      window.__earthRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, logarithmicDepthBuffer: true });
+      
+      __earthRenderer.setSize(width, height);
+      __earthRenderer.setClearColor(0x000000, 0); 
       __earthRenderer.setPixelRatio(window.devicePixelRatio);
-      document.getElementById('earth-container').appendChild(__earthRenderer.domElement);
+      container.appendChild(__earthRenderer.domElement);
       
       // Earth texture loading
       const textureLoader = new THREE.TextureLoader();
@@ -606,102 +622,65 @@
         specularMap: earthSpecular,
         specular: new THREE.Color(0x555555),
         shininess: 30,
-        emissive: new THREE.Color(0x111111), // subtle glow
-    emissiveIntensity: 0.4,
+        emissive: new THREE.Color(0x111111),
+        emissiveIntensity: 0.4,
       });
       
       const earth = new THREE.Mesh(earthGeometry, earthMaterial);
       __earthScene.add(earth);
       
-      // Clouds mesh
+      // Clouds
       const cloudsGeometry = new THREE.SphereGeometry(5.1, 64, 64);
       const cloudsMaterial = new THREE.MeshPhongMaterial({
         map: cloudsTexture,
         transparent: true,
-        opacity: 0.15
+        opacity: 0.2
       });
-      
       const clouds = new THREE.Mesh(cloudsGeometry, cloudsMaterial);
       __earthScene.add(clouds);
       
-      // Add lighting
-      const ambientLight = new THREE.AmbientLight(0xffffff, 1);
+      // Lighting
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
       __earthScene.add(ambientLight);
       
-      const pointLight = new THREE.PointLight(0xffffff, 2);
-      pointLight.position.set(20,20,20);
+      const pointLight = new THREE.PointLight(0xffffff, 1.5);
+      pointLight.position.set(20, 20, 20);
       __earthScene.add(pointLight);
       
-      // Position camera - moved further back to show more Earth
-      __earthCamera.position.z = 15;
+      // Camera - pushed further back to ensure NO CROPPING
+      __earthCamera.position.z = 18;
       
-      // Add subtle highlights with a glow effect
-      const glowGeometry = new THREE.SphereGeometry(5.2, 32, 32);
-      const glowMaterial = new THREE.MeshPhongMaterial({
-        color: 0x0088ff,
-        transparent: true,
-        opacity: 0.05
-      });
-      
-      const glow = new THREE.Mesh(glowGeometry, glowMaterial);
-      __earthScene.add(glow);
-      
-      // Add India highlight - approximate location
-      const indiaLat = 20.5937; // Latitude in degrees
-      const indiaLon = 78.9629; // Longitude in degrees
+      // India Point
+      const indiaLat = 20.5937;
+      const indiaLon = 78.9629;
       const radius = 5;
-      
-      // Convert latitude and longitude to 3D coordinates
       const phi = (90 - indiaLat) * (Math.PI / 180);
       const theta = (indiaLon + 180) * (Math.PI / 180);
-      
       const x = -radius * Math.sin(phi) * Math.cos(theta);
       const y = radius * Math.cos(phi);
       const z = radius * Math.sin(phi) * Math.sin(theta);
       
-      // Create a highlight point for India
-      const indiaGeometry = new THREE.SphereGeometry(0.15, 16, 16);
-      const indiaMaterial = new THREE.MeshBasicMaterial({ color: 0x22c55e });
-      const indiaPoint = new THREE.Mesh(indiaGeometry, indiaMaterial);
-      
+      const indiaGeo = new THREE.SphereGeometry(0.15, 16, 16);
+      const indiaMat = new THREE.MeshBasicMaterial({ color: 0x4ade80 });
+      const indiaPoint = new THREE.Mesh(indiaGeo, indiaMat);
       indiaPoint.position.set(x, y, z);
       earth.add(indiaPoint);
-      
-      // Animation loop - increased speed for more dynamic movement
-      let rotationSpeed = 0.001;
-      let mouseX = 0;
-      let mouseY = 0;
-      
-      // Handle mouse movement to control rotation
-      document.addEventListener('mousemove', (event) => {
-        mouseX = (event.clientX - window.innerWidth / 2) * 0.0002;
-        mouseY = (event.clientY - window.innerHeight / 2) * 0.0002;
-      });
-      
-      // Handle window resize
-      window.addEventListener('resize', () => {
-        __earthCamera.aspect = window.innerWidth / window.innerHeight;
-        __earthCamera.updateProjectionMatrix();
-        __earthRenderer.setSize(window.innerWidth, window.innerHeight);
-      });
-      
-      // Animation function
+
+      // Animation
       function animate() {
         requestAnimationFrame(animate);
-        
-        // Rotate earth and clouds
-        earth.rotation.y += rotationSpeed;
-        clouds.rotation.y += rotationSpeed * 1.1;
-        glow.rotation.y += rotationSpeed;
-        
-        // Add interactivity based on mouse position - more responsive
-        earth.rotation.x += (mouseY - earth.rotation.x) * 0.08;
-        earth.rotation.y += (mouseX - earth.rotation.y) * 0.08;
-        clouds.rotation.x = earth.rotation.x;
-        glow.rotation.x = earth.rotation.x;
-        
+        earth.rotation.y += 0.002;
+        clouds.rotation.y += 0.0025;
         __earthRenderer.render(__earthScene, __earthCamera);
       }
+      
+      window.addEventListener('resize', () => {
+        const newWidth = container.clientWidth;
+        const newHeight = container.clientHeight;
+        __earthCamera.aspect = newWidth / newHeight;
+        __earthCamera.updateProjectionMatrix();
+        __earthRenderer.setSize(newWidth, newHeight);
+      });
       
       animate();
     }
@@ -709,44 +688,6 @@
     // Initialize Earth after window loads
     window.addEventListener('load', initEarth);
 
-    // Seamless transition: Earth -> Atlas
-    function goToAtlas() {
-      const iframe = document.getElementById('atlas-iframe');
-      const loading = document.getElementById('atlas-loading');
-      try {
-        loading.style.display = 'flex';
-        // Rotate Earth to India and zoom in
-        const targetRot = { x: 0, y: 0 };
-        // Slight tilt and rotation for cinematic feel
-        gsap.to(targetRot, { duration: 1.2, x: -0.2, y: 0.6, ease: 'power2.inOut', onUpdate: () => {
-          if (window.__earthScene) {
-            __earthScene.children.forEach(obj => {
-              if (obj.type === 'Mesh') { obj.rotation.x = targetRot.x; obj.rotation.y = targetRot.y; }
-            });
-          }
-        }});
-        // Camera push-in
-        if (window.__earthCamera) {
-          gsap.to(__earthCamera.position, { z: 6.5, duration: 1.4, ease: 'power2.inOut' });
-        }
-        // Fade to atlas
-        // Fade out landing content while revealing atlas to prevent double-render lag
-        const bodyChildren = Array.from(document.body.children).filter(n => n.id !== 'atlas-iframe');
-        bodyChildren.forEach(el => { if (el.id !== 'atlas-iframe') el.style.transition = 'opacity 0.5s ease'; });
-        setTimeout(() => {
-          bodyChildren.forEach(el => { if (el.id !== 'atlas-iframe') el.style.opacity = '0'; });
-          iframe.style.pointerEvents = 'auto';
-          iframe.style.opacity = '1';
-          loading.style.display = 'none';
-        }, 800);
-        // After reveal, navigate hard to atlas to replace URL and free memory
-        setTimeout(() => {
-          window.location.href = 'atlas.html';
-        }, 1700);
-      } catch (e) {
-        window.location.href = 'index.html';
-      }
-    }
     // Attach to all Atlas links
     function wireAtlasLinks() {
       ['atlasLinkNav','atlasLinkHero','atlasLinkFooter'].forEach(id => {
@@ -781,36 +722,41 @@
       // Update language toggle button
       const langText = document.getElementById('langText');
       if (currentLang === 'en') {
-        langText.textContent = 'हिंदी';
+        langText.textContent = 'HI';
       } else {
-        langText.textContent = 'English';
+        langText.textContent = 'EN';
       }
       
       // Handle special cases with HTML content
       const heroDescription = document.getElementById('hero-description');
-      if (currentLang === 'hi') {
-        heroDescription.innerHTML = 'पारदर्शी, डेटा-संचालित वन अधिकार निगरानी और सशक्तिकरण के लिए <span class="font-bold" style="color: #4ade80; text-shadow: 0 0 25px rgba(74, 222, 128, 1.0), 3px 3px 10px rgba(0, 0, 0, 1.0);">पारदर्शी</span>, <span class="font-bold" style="color: #60a5fa; text-shadow: 0 0 25px rgba(96, 165, 250, 1.0), 3px 3px 10px rgba(0, 0, 0, 1.0);">डेटा-संचालित</span> AI-संचालित FRA एटलस और निर्णय सहायता प्रणाली';
-      } else {
-        heroDescription.innerHTML = 'AI-powered FRA Atlas & Decision Support System for <span class="font-bold" style="color: #4ade80; text-shadow: 0 0 25px rgba(74, 222, 128, 1.0), 3px 3px 10px rgba(0, 0, 0, 1.0);">transparent</span>, <span class="font-bold" style="color: #60a5fa; text-shadow: 0 0 25px rgba(96, 165, 250, 1.0), 3px 3px 10px rgba(0, 0, 0, 1.0);">data-driven</span> forest rights monitoring and empowerment';
+      if (heroDescription) {
+        if (currentLang === 'hi') {
+          heroDescription.innerHTML = 'पारदर्शी, डेटा-संचालित वन अधिकार निगरानी और सशक्तिकरण के लिए <span class="font-bold text-green-400">पारदर्शी</span>, <span class="font-bold text-blue-400">डेटा-संचालित</span> AI-संचालित FRA एटलस और निर्णय सहायता प्रणाली';
+        } else {
+          heroDescription.innerHTML = 'AI-powered FRA Atlas & Decision Support System for <span class="font-bold text-green-400">transparent</span>, <span class="font-bold text-blue-400">data-driven</span> forest rights monitoring and empowerment';
+        }
       }
     }
     
     // Language toggle event listener
-    document.getElementById('langToggle').addEventListener('click', function() {
-      currentLang = currentLang === 'en' ? 'hi' : 'en';
-      translatePage();
-      
-      // Add smooth transition effect
-      document.body.style.opacity = '0.9';
-      setTimeout(() => {
-        document.body.style.opacity = '1';
-      }, 150);
-    });
+    const langBtn = document.getElementById('langToggle');
+    if (langBtn) {
+        langBtn.addEventListener('click', function() {
+          currentLang = currentLang === 'en' ? 'hi' : 'en';
+          translatePage();
+          
+          document.body.style.opacity = '0.9';
+          setTimeout(() => {
+            document.body.style.opacity = '1';
+          }, 150);
+        });
+    }
     
     // Initialize page in English on load
     document.addEventListener('DOMContentLoaded', function() {
       translatePage();
     });
   </script>
+  <script src="/assets/chatbot.js"></script>
 </body>
 </html>

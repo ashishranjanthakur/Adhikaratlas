@@ -5,21 +5,62 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AdhikarAtlas Dashboard</title>
   <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/chatbot.css">
+  <style>
+    body {
+        font-family: 'Inter', sans-serif;
+        background: radial-gradient(circle at 10% 20%, rgb(4, 9, 30) 0%, rgb(18, 24, 43) 90%);
+        color: white;
+        min-height: 100vh;
+        overflow-x: hidden;
+        background-attachment: fixed;
+    }
+    .glass-nav {
+        background: rgba(10, 15, 30, 0.4);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .glass-card {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01));
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 16px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+    .glass-card-table {
+        background: rgba(255, 255, 255, 0.03);
+        backdrop-filter: blur(12px);
+    }
+    /* overriding table styles for dark mode */
+    th.bg-gray-100 { background: rgba(255,255,255,0.1) !important; color: #ddd !important; border-bottom: 1px solid rgba(255,255,255,0.1) !important; }
+    td.bg-white { background: transparent !important; color: white !important; border-bottom: 1px solid rgba(255,255,255,0.05) !important; }
+    td.text-gray-900 { color: #fff !important; }
+    td.text-gray-500 { color: #aaa !important; }
+    .text-gray-600 { color: #bbb !important; }
+  </style>
 </head>
-<body class="bg-black min-h-screen text-gray-900">
+<body class="flex flex-col antialiased">
   <!-- NAV -->
-  <nav class="flex justify-between items-center px-8 py-4 bg-black shadow-md w-full z-20">
-    <div class="font-bold text-xl text-green-700 tracking-wide flex items-center gap-2">
+  <nav class="glass-nav fixed w-full z-50 px-8 py-4 flex justify-between items-center transition-all duration-300">
+    <div class="font-bold text-xl text-green-400 tracking-wide flex items-center gap-2">
       <div class="w-8 h-8 bg-gradient-to-r from-green-500 to-blue-500 rounded-full flex items-center justify-center">
         <span class="text-white text-sm font-bold">A</span>
       </div>
       AdhikarAtlas
     </div>
-    <div class="space-x-6 flex items-center">
-      <a href="landing.html" class="text-green-700 hover:text-blue-700 font-medium" data-en="Home" data-hi="होम">Home</a>
-      <a href="atlas.html" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition" data-en="Atlas" data-hi="एटलस">Atlas</a>
-      <a href="dashboard.html" class="bg-blue-700 text-white px-4 py-2 rounded shadow" data-en="Dashboard" data-hi="डैशबोर्ड">Dashboard</a>
+    <div class="space-x-4 flex items-center">
+      <a href="/landing" class="text-gray-300 hover:text-green-400 font-semibold transition-colors flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-green-800" data-en="Home" data-hi="होम">Home</a>
+      <a href="/atlas" class="bg-green-600/20 text-green-400 px-4 py-2 rounded-lg border border-green-500/30 hover:bg-green-600 hover:text-white transition-all font-semibold" data-en="Atlas" data-hi="एटलस">Atlas</a>
+      <a href="/dashboard" class="bg-blue-600 text-white px-4 py-2 rounded-lg shadow-lg hover:shadow-xl font-semibold mr-2 ring-2 ring-blue-400" data-en="Dashboard" data-hi="डैशबोर्ड">Dashboard</a>
+      <a href="/login" class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-4 py-2 rounded-lg shadow-lg flex items-center gap-2 font-semibold">
+        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 2a4 4 0 00-4 4v1H5a1 1 0 00-.994.89l-1 9A1 1 0 004 18h12a1 1 0 00.994-1.11l-1-9A1 1 0 0015 7h-1V6a4 4 0 00-4-4zm2 5V6a2 2 0 10-4 0v1h4zm-6 3a1 1 0 112 0 1 1 0 01-2 0zm7-1a1 1 0 100 2 1 1 0 000-2z" clip-rule="evenodd"></path></svg>
+        <span data-en="Sign In" data-hi="साइन इन">Sign In</span>
+      </a>
       
       <!-- Language Toggle -->
       <button id="langToggle" class="bg-black text-white px-4 py-2 rounded-lg 
@@ -32,14 +73,15 @@
     </div>
   </nav>
   <main class="max-w-6xl mx-auto px-2 pt-24 pb-8">
-    <h2 class="text-3xl font-bold text-green-800 mb-8 text-center" data-en="FRA Dashboard" data-hi="FRA डैशबोर्ड">FRA Dashboard</h2>
+    <h2 class="text-4xl font-bold text-white mb-2 text-center" data-en="FRA Dashboard" data-hi="FRA डैशबोर्ड">FRA Dashboard</h2>
+    <p class="text-gray-400 text-center mb-10 text-lg" data-en="Analytics & Implementation Tracking" data-hi="एनालिटिक्स और कार्यान्वयन ट्रैकिंग">Analytics & Implementation Tracking</p>
     
     <!-- Summary Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-      <div class="bg-white rounded-xl shadow p-4 border-l-4 border-green-500">
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-10">
+      <div class="glass-card p-6 border-l-4 border-green-500">
         <div class="flex items-center">
           <div>
-            <p class="text-sm font-medium text-gray-500" data-en="Total Claims" data-hi="कुल दावे">Total Claims</p>
+            <p class="text-sm font-medium text-gray-400" data-en="Total Claims" data-hi="कुल दावे">Total Claims</p>
             <p class="text-2xl font-bold text-green-600" id="totalClaims">-</p>
           </div>
           <div class="ml-auto">
@@ -48,10 +90,10 @@
         </div>
       </div>
       
-      <div class="bg-white rounded-xl shadow p-4 border-l-4 border-blue-500">
+      <div class="glass-card p-6 border-l-4 border-blue-500">
         <div class="flex items-center">
           <div>
-            <p class="text-sm font-medium text-gray-500" data-en="Titles Distributed" data-hi="वितरित पट्टे">Titles Distributed</p>
+            <p class="text-sm font-medium text-gray-400" data-en="Titles Distributed" data-hi="वितरित पट्टे">Titles Distributed</p>
             <p class="text-2xl font-bold text-blue-600" id="titlesDistributed">-</p>
           </div>
           <div class="ml-auto">
@@ -60,10 +102,10 @@
         </div>
       </div>
       
-      <div class="bg-white rounded-xl shadow p-4 border-l-4 border-yellow-500">
+      <div class="glass-card p-6 border-l-4 border-yellow-500">
         <div class="flex items-center">
           <div>
-            <p class="text-sm font-medium text-gray-500" data-en="Area Distributed" data-hi="वितरित क्षेत्र">Area Distributed</p>
+            <p class="text-sm font-medium text-gray-400" data-en="Area Recognised (ha)" data-hi="मान्यता प्राप्त क्षेत्र">Area Recognised (ha)</p>
             <p class="text-2xl font-bold text-yellow-600" id="areaDistributed">-</p>
           </div>
           <div class="ml-auto">
@@ -72,10 +114,10 @@
         </div>
       </div>
       
-      <div class="bg-white rounded-xl shadow p-4 border-l-4 border-purple-500">
+      <div class="glass-card p-6 border-l-4 border-purple-500">
         <div class="flex items-center">
           <div>
-            <p class="text-sm font-medium text-gray-500" data-en="Tribal Population" data-hi="आदिवासी जनसंख्या">Tribal Population</p>
+            <p class="text-sm font-medium text-gray-400" data-en="Approval Rate" data-hi="अनुमोदन दर">Approval Rate</p>
             <p class="text-2xl font-bold text-purple-600" id="tribalPopulation">-</p>
           </div>
           <div class="ml-auto">
@@ -86,35 +128,36 @@
     </div>
     
     <!-- Table -->
-    <div class="overflow-x-auto mb-8">
-      <table class="min-w-full bg-white rounded-xl shadow border">
-        <thead class="bg-blue-50">
-          <tr>
-            <th class="px-4 py-2 border-b" data-en="State" data-hi="राज्य">State</th>
-            <th class="px-4 py-2 border-b" data-en="District" data-hi="जिला">District</th>
-            <th class="px-4 py-2 border-b" data-en="Village" data-hi="गांव">Village</th>
-            <th class="px-4 py-2 border-b" data-en="Holder/Community" data-hi="धारक/समुदाय">Holder/Community</th>
-            <th class="px-4 py-2 border-b" data-en="Area" data-hi="क्षेत्र">Area</th>
-            <th class="px-4 py-2 border-b" data-en="Schemes" data-hi="योजनाएं">Schemes</th>
-          </tr>
-        </thead>
+    <div class="overflow-x-auto mb-10">
+      <div class="glass-card overflow-hidden">
+        <table class="min-w-full glass-card-table text-white">
+          <thead class="bg-black/20 text-gray-300">
+            <tr>
+              <th class="px-4 py-3 border-b border-white/10" data-en="State" data-hi="राज्य">State</th>
+              <th class="px-4 py-3 border-b border-white/10" data-en="District" data-hi="जिला">District</th>
+              <th class="px-4 py-3 border-b border-white/10" data-en="Village" data-hi="गांव">Village</th>
+              <th class="px-4 py-3 border-b border-white/10" data-en="Holder/Community" data-hi="धारक/समुदाय">Holder/Community</th>
+              <th class="px-4 py-3 border-b border-white/10" data-en="Area" data-hi="क्षेत्र">Area</th>
+              <th class="px-4 py-3 border-b border-white/10" data-en="Schemes" data-hi="योजनाएं">Schemes</th>
+            </tr>
+          </thead>
         <tbody class="text-center" id="pattaTableBody">
           <!-- Populated by JS -->
         </tbody>
       </table>
     </div>
     <!-- Charts -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-      <div class="bg-white rounded-xl shadow p-4 flex flex-col items-center">
-        <h3 class="font-semibold text-blue-900 mb-2" data-en="Claims vs Titles by State" data-hi="राज्य के अनुसार दावे बनाम पट्टे">Claims vs Titles by State</h3>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
+      <div class="glass-card p-6">
+        <h3 class="text-xl font-bold text-white mb-4 border-b border-white/10 pb-3" data-en="Claims vs Titles by State" data-hi="राज्य द्वारा दावे बनाम पट्टे">Claims vs Titles by State</h3>
         <canvas id="barChart" width="300" height="220"></canvas>
       </div>
-      <div class="bg-white rounded-xl shadow p-4 flex flex-col items-center">
-        <h3 class="font-semibold text-green-900 mb-2" data-en="Land Type Distribution" data-hi="भूमि प्रकार वितरण">Land Type Distribution</h3>
+      <div class="glass-card p-6">
+        <h3 class="text-xl font-bold text-white mb-4 border-b border-white/10 pb-3" data-en="Land Type Distribution" data-hi="भूमि प्रकार वितरण">Land Type Distribution</h3>
         <canvas id="pieChart" width="300" height="220"></canvas>
       </div>
-      <div class="bg-white rounded-xl shadow p-4 flex flex-col items-center">
-        <h3 class="font-semibold text-blue-900 mb-2" data-en="FRA Claims Trend" data-hi="FRA दावों की प्रवृत्ति">FRA Claims Trend</h3>
+      <div class="glass-card p-6">
+        <h3 class="text-xl font-bold text-white mb-4 border-b border-white/10 pb-3" data-en="Implementation Progress" data-hi="कार्यान्वयन प्रगति">Implementation Progress</h3>
         <canvas id="lineChart" width="300" height="220"></canvas>
       </div>
     </div>
@@ -216,13 +259,13 @@
     
     function populateTable(pattas) {
       document.getElementById('pattaTableBody').innerHTML = pattas.map((p, i) =>
-        `<tr class="hover:bg-blue-50 ${p.status === 'Title Distributed' ? 'bg-green-50' : 'bg-yellow-50'}">
-          <td class="px-3 py-2 border-b text-sm font-medium">${p.state}</td>
-          <td class="px-3 py-2 border-b text-sm">${p.district}</td>
-          <td class="px-3 py-2 border-b text-sm">${p.village}</td>
-          <td class="px-3 py-2 border-b text-sm font-medium text-green-800">${p.holder}</td>
-          <td class="px-3 py-2 border-b text-sm">${p.area}</td>
-          <td class="px-3 py-2 border-b text-xs text-blue-700">${p.schemes}</td>
+        `<tr class="hover:bg-white/10 ${p.status === 'Title Distributed' ? 'bg-green-900/20' : 'bg-yellow-900/20'}">
+          <td class="px-3 py-3 border-b border-white/10 text-sm font-medium text-gray-200">${p.state}</td>
+          <td class="px-3 py-3 border-b border-white/10 text-sm text-gray-300">${p.district}</td>
+          <td class="px-3 py-3 border-b border-white/10 text-sm text-gray-300">${p.village}</td>
+          <td class="px-3 py-3 border-b border-white/10 text-sm font-medium text-green-400">${p.holder}</td>
+          <td class="px-3 py-3 border-b border-white/10 text-sm text-gray-300">${p.area}</td>
+          <td class="px-3 py-3 border-b border-white/10 text-xs text-blue-300 font-semibold">${p.schemes}</td>
         </tr>`
       ).join('');
       
@@ -348,5 +391,6 @@
       translatePage();
     });
   </script>
+  <script src="/assets/chatbot.js"></script>
 </body>
 </html>

@@ -7,36 +7,55 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/chatbot.css">
   <style>
-    body,html {margin:0;padding:0;height:80%;background-color: #000;}
-    #map {height:100vh; width:100vw; margin-top: 70px;background-color: #000;}
-    nav {
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+    body,html {
+        margin:0; padding:0; height:100%; 
+        font-family: 'Inter', sans-serif;
+        background: radial-gradient(circle at 10% 20%, rgb(4, 9, 30) 0%, rgb(18, 24, 43) 90%);
+        color: white;
     }
+    #map { height:100vh; width:100vw; margin-top: 70px; background-color: transparent; }
+    
+    /* Global Glassmorphism Nav */
+    nav {
+      background: rgba(10, 15, 30, 0.4) !important;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+    }
+    
+    /* Glassmorphism Controls Panel */
     #controls {
-      position:fixed;top:90px;left:50px;z-index:1000;
-      background:rgb(21, 0, 0)/95;backdrop-filter:blur(16px);padding:20px;width:320px;
-      border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,0.2);
-      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-      border: 1px solid rgba(20, 20, 20, 0.2);
-      max-height: calc(100vh - 140px);
-      overflow-y: auto;
-      overflow-x: hidden;
+      position:fixed; top:90px; left:20px; z-index:1000;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01));
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding:20px; width:340px; border-radius:24px;
+      box-shadow: 0 30px 60px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      max-height: calc(100vh - 120px);
+      overflow-y: auto; overflow-x: hidden;
+      color: white;
     }
     /* Smooth, slim scrollbar */
     #controls::-webkit-scrollbar { width: 8px; }
     #controls::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.25); border-radius: 8px; }
     #controls::-webkit-scrollbar-track { background: transparent; }
     .btn {
-      background: linear-gradient(135deg, #2E8B57, #228B22);
-      color: rgb(17, 1, 1); padding: 8px 16px; border: none; border-radius: 6px; 
+      background: linear-gradient(to right, #2563eb, #4f46e5);
+      color: white; padding: 10px 16px; border: none; border-radius: 8px; 
       cursor: pointer; font-weight: 600; transition: all 0.3s ease;
+      box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
     }
-    .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(19, 19, 19, 0.3); }
-    select, input { padding: 8px; border: 2px solid #110101; border-radius: 6px; width: 100%; margin: 5px 0; }
-    #dssBox { background: #dbdfe2; padding: 12px; border-radius: 8px; margin: 10px 0; min-height: 60px; }
-    .legend { position:fixed; bottom:20px; left:20px; background:rgb(17, 16, 16)/95; backdrop-filter:blur(16px); padding:12px; border-radius:8px; box-shadow:0 4px 16px rgba(0,0,0,0.15); z-index:1000; border: 1px solid rgba(255,255,255,0.2); }
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4); }
+    select, input { padding: 10px; border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; width: 100%; margin: 5px 0; background: rgba(0,0,0,0.4); color: white; transition: all 0.3s;}
+    select:focus, input:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59,130,246,0.3); }
+    select option { background: #1e293b; color: white; }
+    #dssBox { background: rgba(0,0,0,0.3); padding: 14px; border-radius: 12px; margin: 12px 0; min-height: 60px; border: 1px solid rgba(255,255,255,0.05); }
+    .legend { position:fixed; bottom:20px; left:20px; background: linear-gradient(135deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01)); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); padding:16px; border-radius:16px; box-shadow: 0 10px 30px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.1); z-index:1000; border: 1px solid rgba(255,255,255,0.1); color: white; }
   </style>
 </head>
 <body>
@@ -50,17 +69,21 @@
         AdhikarAtlas
       </div>
       <div class="flex space-x-3">
-        <a href="landing.html" class="text-gray-300 hover:text-green-400 font-semibold transition-colors flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-green-800" data-en="Home" data-hi="होम">
+        <a href="/landing" class="text-gray-300 hover:text-green-400 font-semibold transition-colors flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-green-800" data-en="Home" data-hi="होम">
           <div class="w-6 h-6 bg-green-600 text-green-400 rounded-full flex items-center justify-center text-xs font-bold">H</div>
           Home
         </a>
-        <a href="dashboard.html" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-all shadow-lg hover:shadow-xl flex items-center gap-2 font-semibold" data-en="Dashboard" data-hi="डैशबोर्ड">
+        <a href="/dashboard" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-all shadow-lg hover:shadow-xl flex items-center gap-2 font-semibold" data-en="Dashboard" data-hi="डैशबोर्ड">
           <div class="w-6 h-6 bg-blue-500 text-white rounded-full flex items-center justify-center text-xs font-bold">D</div>
           Dashboard
         </a>
-        <a href="atlas.html" class="bg-green-600 text-white px-4 py-2 rounded-lg shadow-lg flex items-center gap-2 font-semibold ring-2 ring-green-400" data-en="Atlas" data-hi="एटलस">
+        <a href="/atlas" class="bg-green-600 text-white px-4 py-2 rounded-lg shadow-lg flex items-center gap-2 font-semibold ring-2 ring-green-400 mr-2" data-en="Atlas" data-hi="एटलस">
           <div class="w-6 h-6 bg-green-600 text-white rounded-full flex items-center justify-center text-xs font-bold">A</div>
           Atlas
+        </a>
+        <a href="/login" class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-4 py-2 rounded-lg shadow-lg flex items-center gap-2 font-semibold">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 2a4 4 0 00-4 4v1H5a1 1 0 00-.994.89l-1 9A1 1 0 004 18h12a1 1 0 00.994-1.11l-1-9A1 1 0 0015 7h-1V6a4 4 0 00-4-4zm2 5V6a2 2 0 10-4 0v1h4zm-6 3a1 1 0 112 0 1 1 0 01-2 0zm7-1a1 1 0 100 2 1 1 0 000-2z" clip-rule="evenodd"></path></svg>
+          <span data-en="Sign In" data-hi="साइन इन">Sign In</span>
         </a>
         
         <!-- Language Toggle -->
@@ -103,8 +126,8 @@
     <div id="dssBox" class="text-sm mt-3 bg-white-900/70 border border-white-700 rounded p-2 text-white-300">
       <div class="text-white-600" data-en="Select a village to see DSS recommendations" data-hi="DSS सिफारिशें देखने के लिए एक गांव चुनें">Select a village to see DSS recommendations</div>
     </div>
-    <div id="dssEnriched" class="mt-2 bg-white rounded p-3 shadow text-sm text-gray-900" style="display:none;"></div>
-    <div id="dssLLM" class="mt-2 bg-yellow-50 rounded p-3 shadow text-sm text-yellow-900" style="display:none;"></div>
+    <div id="dssEnriched" class="mt-2 bg-blue-900/40 rounded p-3 text-sm text-gray-100 border border-blue-500/30" style="display:none;"></div>
+    <div id="dssLLM" class="mt-2 bg-purple-900/40 rounded p-3 text-sm text-gray-100 border border-purple-500/30" style="display:none;"></div>
 
     <div class="mt-4 border-t border-gray-700 pt-4">
       <label class="block text-sm font-semibold text-black-300 mb-2 flex items-center gap-2" data-en="Upload FRA Patta:" data-hi="FRA पट्टा अपलोड करें:">
@@ -118,15 +141,22 @@
       <!-- Upload Result Display -->
       <div id="uploadResult" class="mt-3 p-3 rounded-lg" style="display:none;">
         <div id="uploadStatus" class="font-semibold mb-2"></div>
-        <div id="uploadDetails" class="text-xs space-y-1"></div>
+        <div id="uploadDetails" class="text-sm"></div>
       </div>
       
+      <div class="mt-6 pt-6 border-t border-white/10">
+        <a href="/dashboard" class="w-full flex justify-center items-center py-3 bg-white/10 hover:bg-white/20 text-white rounded-xl transition-all font-semibold border border-white/20 shadow-sm backdrop-blur">
+          <span data-en="View Analytics Dashboard" data-hi="एनालिटिक्स डैशबोर्ड देखें">View Analytics Dashboard</span>
+          <i class="fa-solid fa-arrow-right ml-2 text-sm text-gray-300"></i>
+        </a>
+      </div>
+    </div>  
       <!-- Sample Files Info -->
-      <div class="mt-3 p-2 bg-blue-50 rounded text-xs">
-        <div class="font-semibold text-blue-900 mb-1 flex items-center gap-1" data-en="Sample Files:" data-hi="नमूना फाइलें:">
-          <span class="text-sm">F</span> Sample Files:
+      <div class="mt-4 p-4 bg-white/5 rounded-2xl border border-white/10 text-xs backdrop-blur-sm">
+        <div class="font-bold text-blue-400 mb-2 flex items-center gap-2" data-en="Sample Files:" data-hi="नमूना फाइलें:">
+          <i class="fa-solid fa-file-circle-check text-sm"></i> <span>Sample Files:</span>
         </div>
-        <div class="text-blue-700" data-en="Try: sample_patta_bamhani.txt or sample_patta_kutingia.txt" data-hi="कोशिश करें: sample_patta_bamhani.txt या sample_patta_kutingia.txt">Try: sample_patta_bamhani.txt or sample_patta_kutingia.txt</div>
+        <div class="text-gray-300 leading-relaxed font-medium" data-en="Try: sample_patta_bamhani.txt or sample_patta_kutingia.txt" data-hi="कोशिश करें: sample_patta_bamhani.txt या sample_patta_kutingia.txt">Try: sample_patta_bamhani.txt or sample_patta_kutingia.txt</div>
       </div>
     </div>
   </div>
@@ -348,9 +378,9 @@
         
         const data = await response.json();
         document.getElementById('dssBox').innerHTML = `
-          <div class="font-semibold text-blue-900 mb-2">${village} - DSS Recommendations:</div>
-          <div class="text-xs space-y-1">
-            ${data.recommendations ? data.recommendations.map(r => `<div>• ${r}</div>`).join('') : '<div>No recommendations available</div>'}
+          <div class="font-semibold text-blue-300 mb-2 border-b border-white/10 pb-1">${village} - DSS Recommendations:</div>
+          <div class="text-xs space-y-1 bg-white/5 p-2 rounded">
+            ${data.recommendations ? data.recommendations.map(r => `<div class="text-gray-200"><span class="text-blue-400">•</span> ${r}</div>`).join('') : '<div class="text-gray-400">No recommendations available</div>'}
           </div>
         `;
         renderEnriched(data);
@@ -379,9 +409,9 @@
         
         const data = await response.json();
         document.getElementById('dssBox').innerHTML = `
-          <div class="font-semibold text-blue-900 mb-2">${parcel.holder} - Recommendations:</div>
-          <div class="text-xs space-y-1">
-            ${data.recommendations ? data.recommendations.map(r => `<div>• ${r}</div>`).join('') : '<div>No recommendations available</div>'}
+          <div class="font-semibold text-blue-300 mb-2 border-b border-white/10 pb-1">${parcel.holder} - Recommendations:</div>
+          <div class="text-xs space-y-1 bg-white/5 p-2 rounded">
+            ${data.recommendations ? data.recommendations.map(r => `<div class="text-gray-200"><span class="text-blue-400">•</span> ${r}</div>`).join('') : '<div class="text-gray-400">No recommendations available</div>'}
           </div>
         `;
         renderEnriched(data);
@@ -516,11 +546,11 @@
         const data = await response.json();
         if (data.recommendations && data.recommendations.length > 0) {
           document.getElementById('dssBox').innerHTML = `
-            <div class="font-semibold text-green-900 mb-2 flex items-center gap-1">
-              <span class="text-sm">D</span> ${pattaData.name} - Uploaded Patta Recommendations:
+            <div class="font-semibold text-green-400 mb-2 flex items-center gap-1 border-b border-white/10 pb-1">
+              <span class="text-sm">📝</span> ${pattaData.name} - Patta Recommendations:
             </div>
-            <div class="text-xs space-y-1 bg-white p-2 rounded">
-              ${data.recommendations.map(r => `<div>• ${r}</div>`).join('')}
+            <div class="text-xs space-y-1 bg-white/5 p-2 rounded">
+              ${data.recommendations.map(r => `<div class="text-gray-200"><span class="text-green-400">•</span> ${r}</div>`).join('')}
             </div>
           `;
           renderEnriched(data);
@@ -537,11 +567,11 @@
       if(!box) return;
       if(d && d.enriched && d.enriched.length){
         box.style.display = 'block';
-        box.innerHTML = '<b>Live scheme info</b><ul style="margin-top:6px;">' +
-          d.enriched.map(e=>`<li style='margin-bottom:6px'>
-            <span style='font-weight:600'>${e.name}</span>
+        box.innerHTML = '<b class="text-blue-300">Live scheme info</b><ul style="margin-top:6px;">' +
+          d.enriched.map(e=>`<li style='margin-bottom:6px' class="text-gray-300">
+            <span style='font-weight:600' class="text-white">${e.name}</span>
             ${e.brief ? ' — '+e.brief : ''}
-            ${e.url ? ` <a href='${e.url}' target='_blank' rel='noopener' style='color:#2563eb;text-decoration:underline'>source</a>` : ''}
+            ${e.url ? ` <a href='${e.url}' target='_blank' rel='noopener' class='text-blue-400 hover:text-blue-300 underline'>source</a>` : ''}
           </li>`).join('') + '</ul>';
       } else {
         box.style.display = 'none';
@@ -555,7 +585,7 @@
       if(d && d.llm_summary){
         box.style.display = 'block';
         const lines = d.llm_summary.split('\n').map(s=>s.trim()).filter(Boolean);
-        box.innerHTML = '<b>AI summary</b><ul style="margin-top:6px;">' + lines.map(t=>`<li>${t.replace(/^[-•]\s*/, '')}</li>`).join('') + '</ul>';
+        box.innerHTML = '<b class="text-purple-300">AI summary</b><ul style="margin-top:6px;" class="text-gray-200">' + lines.map(t=>`<li><span class="text-purple-400">•</span> ${t.replace(/^[-•]\s*/, '')}</li>`).join('') + '</ul>';
       } else {
         box.style.display = 'none';
         box.innerHTML = '';
@@ -602,5 +632,6 @@
       translatePage();
     });
   </script>
+  <script src="/assets/chatbot.js"></script>
 </body>
 </html>

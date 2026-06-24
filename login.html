@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Citizen Sign In | AdhikarAtlas</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Vanilla Tilt -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/vanilla-tilt/1.8.1/vanilla-tilt.min.js"></script>
+    
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/chatbot.css">
+  <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at 10% 20%, rgb(4, 9, 30) 0%, rgb(18, 24, 43) 90%);
+            color: white;
+            min-height: 100vh;
+            overflow-x: hidden;
+            background-attachment: fixed;
+        }
+
+        /* Nav styling */
+        .glass-nav {
+            background: rgba(10, 15, 30, 0.4);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* 3D Glassmorphism Card */
+        .glass-card {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01));
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            position: relative;
+            transform-style: preserve-3d;
+        }
+
+        /* Saffron-White-Green decorative top border */
+        .tricolor-strip {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            border-top-left-radius: 24px;
+            border-top-right-radius: 24px;
+            background: linear-gradient(to right, #FF9933 33.33%, #FFFFFF 33.33%, #FFFFFF 66.66%, #138808 66.66%);
+        }
+
+        /* Floating elements inside the 3D card */
+        .float-element {
+            transform: translateZ(40px);
+        }
+        
+        .float-element-high {
+            transform: translateZ(70px);
+        }
+
+        /* Inputs */
+        input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+        }
+
+        /* Smooth toggles */
+        .role-switch input:checked + div {
+            transform: translateX(100%);
+        }
+    </style>
+</head>
+<body class="flex flex-col antialiased">
+
+    <!-- UNIFIED NAVIGATION BAR -->
+    <nav class="glass-nav fixed w-full z-50 px-8 py-4 flex justify-between items-center transition-all duration-300">
+        <a href="/landing" class="font-bold text-2xl tracking-wide flex items-center gap-3">
+            <div class="w-9 h-9 bg-gradient-to-br from-green-400 to-blue-500 rounded-xl flex items-center justify-center shadow-lg shadow-green-500/20">
+                <i class="fa-solid fa-leaf text-white text-sm"></i>
+            </div>
+            <span class="text-white">Adhikar<span class="text-green-400">Atlas</span></span>
+        </a>
+        
+        <div class="space-x-4 flex items-center hidden md:flex">
+            <a href="/landing" class="text-gray-300 hover:text-white font-medium transition-colors px-3">Home</a>
+            <a href="/atlas" class="text-gray-300 hover:text-white font-medium transition-colors px-3">Atlas</a>
+            <a href="/dashboard" class="text-gray-300 hover:text-white font-medium transition-colors px-3">Dashboard</a>
+            
+            <a href="/login" class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-5 py-2.5 rounded-lg hover:shadow-lg hover:shadow-blue-500/30 transition-all font-semibold flex items-center gap-2 border border-blue-500/50">
+                <i class="fa-solid fa-user-shield text-sm"></i>
+                <span data-en="Sign In" data-hi="साइन इन">Sign In</span>
+            </a>
+            
+            <button id="langToggle" class="bg-white/5 backdrop-blur border border-white/10 text-white px-3 py-2 rounded-lg hover:bg-white/10 transition-colors font-medium ml-2">
+                <span id="langText">हिंदी</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- SIGN IN CONTAINER -->
+    <div class="flex-grow flex items-center justify-center px-4 pt-24 pb-12 relative">
+        
+        <!-- Background decorative blobs -->
+        <div class="absolute top-1/4 left-1/4 w-96 h-96 bg-blue-600/20 rounded-full blur-[100px] pointer-events-none"></div>
+        <div class="absolute bottom-1/4 right-1/4 w-96 h-96 bg-green-500/20 rounded-full blur-[100px] pointer-events-none"></div>
+
+        <!-- 3D Card (Tilt applied via JS) -->
+        <div class="glass-card w-full max-w-md p-10 relative z-10" id="loginCard" data-tilt data-tilt-max="5" data-tilt-speed="400" data-tilt-glare="true" data-tilt-max-glare="0.1">
+            <div class="tricolor-strip"></div>
+            
+            <!-- Government Emblem & Header -->
+            <div class="text-center mb-8 float-element-high">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/5/55/Emblem_of_India.svg" alt="National Emblem of India" class="w-14 h-auto mx-auto mb-4 drop-shadow-lg opacity-90">
+                <h1 class="text-3xl font-bold tracking-tight mb-2 bg-clip-text text-transparent bg-gradient-to-r from-white to-gray-400" data-en="Sign In to Portal" data-hi="पोर्टल में लॉग इन करें">Sign In to Portal</h1>
+                <p class="text-gray-400 text-sm" data-en="Secure access to digital land records" data-hi="डिजिटल भूमि अभिलेखों तक सुरक्षित पहुंच">Secure access to digital land records</p>
+            </div>
+
+            <!-- Role Toggle -->
+            <div class="bg-black/30 p-1 rounded-xl mb-8 flex relative float-element role-switch border border-white/5">
+                <div class="w-1/2 absolute h-[85%] bg-white/10 left-1 top-1 bottom-1 rounded-lg shadow-sm transition-transform duration-300 border border-white/10" id="togglePill"></div>
+                <button class="w-1/2 py-2.5 text-sm font-semibold z-10 text-white transition-colors" onclick="setRole('citizen')" id="btnCitizen">
+                    <i class="fa-solid fa-user mr-1.5 text-gray-400"></i><span data-en="Citizen/Farmer" data-hi="नागरिक/किसान">Citizen/Farmer</span>
+                </button>
+                <button class="w-1/2 py-2.5 text-sm font-semibold z-10 text-gray-400 transition-colors" onclick="setRole('official')" id="btnOfficial">
+                    <i class="fa-solid fa-building-columns mr-1.5 text-blue-400"></i><span data-en="Govt. Official" data-hi="सरकारी अधिकारी">Govt. Official</span>
+                </button>
+            </div>
+
+            <!-- Form -->
+            <form action="/atlas" method="GET" class="space-y-5 float-element">
+                
+                <!-- Aadhaar / ID Field -->
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1.5 ml-1" id="idLabel" data-en="Aadhaar Number" data-hi="आधार नंबर">Aadhaar Number</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                            <i class="fa-solid fa-id-card text-gray-500"></i>
+                        </div>
+                        <input type="text" placeholder="XXXX-XXXX-XXXX" required class="w-full bg-white border border-gray-300 rounded-xl py-3 pl-11 pr-4 text-gray-900 placeholder-gray-400 transition-all focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm">
+                    </div>
+                </div>
+
+                <!-- Phone / OTP / Password Field -->
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1.5 ml-1" id="passLabel" data-en="Mobile Number (OTP)" data-hi="मोबाइल नंबर (OTP)">Mobile Number (OTP)</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                            <i class="fa-solid fa-mobile-screen text-gray-500" id="passIcon"></i>
+                        </div>
+                        <input type="password" placeholder="Enter mobile number" required class="w-full bg-white border border-gray-300 rounded-xl py-3 pl-11 pr-4 text-gray-900 placeholder-gray-400 transition-all focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm">
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <button type="submit" class="w-full relative group float-element-high mt-8">
+                    <div class="absolute -inset-0.5 bg-gradient-to-r from-green-500 to-blue-500 rounded-xl blur opacity-30 group-hover:opacity-60 transition duration-500"></div>
+                    <div class="relative bg-gradient-to-r from-green-600 to-blue-600 rounded-xl px-4 py-3.5 flex items-center justify-center border border-white/20">
+                        <span class="text-white font-bold tracking-wide" data-en="Authenticate via e-Pramaan" data-hi="ई-प्रमाण के साथ आगे बढ़ें">Authenticate via e-Pramaan</span>
+                        <i class="fa-solid fa-arrow-right-to-bracket ml-2 text-white/80"></i>
+                    </div>
+                </button>
+            </form>
+
+            <div class="mt-8 text-center float-element border-t border-white/10 pt-5">
+                <p class="text-xs text-gray-500" data-en="Powered by Digital India infrastructure." data-hi="डिजिटल इंडिया इंफ्रास्ट्रक्चर द्वारा संचालित।">Powered by Digital India infrastructure.</p>
+                <div class="flex justify-center gap-4 mt-3 opacity-50">
+                    <i class="fa-solid fa-shield-halved text-gray-400" title="Secure Encryption"></i>
+                    <i class="fa-solid fa-server text-gray-400" title="NIC Operated"></i>
+                    <i class="fa-solid fa-building-flag text-gray-400" title="MoTA"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script>
+        // Initialize Vanilla Tilt
+        VanillaTilt.init(document.querySelector(".glass-card"), {
+            max: 5,
+            speed: 400,
+            glare: true,
+            "max-glare": 0.15,
+            scale: 1.02
+        });
+
+        // Role Toggle Logic
+        let currentRole = 'citizen';
+        const pill = document.getElementById('togglePill');
+        const btnCitizen = document.getElementById('btnCitizen');
+        const btnOfficial = document.getElementById('btnOfficial');
+        const idLabel = document.getElementById('idLabel');
+        const passLabel = document.getElementById('passLabel');
+        const passIcon = document.getElementById('passIcon');
+
+        function setRole(role) {
+            currentRole = role;
+            if(role === 'citizen') {
+                pill.style.transform = 'translateX(0)';
+                btnCitizen.classList.replace('text-gray-400', 'text-white');
+                btnOfficial.classList.replace('text-white', 'text-gray-400');
+                
+                // Content updates based on language
+                idLabel.textContent = currentLang === 'en' ? 'Aadhaar Number' : 'आधार नंबर';
+                passLabel.textContent = currentLang === 'en' ? 'Mobile Number (OTP)' : 'मोबाइल नंबर (OTP)';
+                passIcon.className = 'fa-solid fa-mobile-screen text-gray-500';
+            } else {
+                pill.style.transform = 'translateX(100%)';
+                btnOfficial.classList.replace('text-gray-400', 'text-white');
+                btnCitizen.classList.replace('text-white', 'text-gray-400');
+                
+                // Content updates based on language
+                idLabel.textContent = currentLang === 'en' ? 'Employee ID (NIC/Gov)' : 'कर्मचारी आईडी';
+                passLabel.textContent = currentLang === 'en' ? 'Password / Gov-Token' : 'पासवर्ड / टोकन';
+                passIcon.className = 'fa-solid fa-key text-gray-500';
+            }
+        }
+
+        // Language Translation System
+        let currentLang = 'en';
+        function translatePage() {
+            const elements = document.querySelectorAll('[data-en][data-hi]');
+            elements.forEach(element => {
+                element.textContent = element.getAttribute(currentLang === 'en' ? 'data-en' : 'data-hi');
+            });
+            document.getElementById('langText').textContent = currentLang === 'en' ? 'हिंदी' : 'English';
+            
+            // Re-trigger role to update dynamic labels
+            setRole(currentRole);
+        }
+        
+        document.getElementById('langToggle').addEventListener('click', () => {
+            currentLang = currentLang === 'en' ? 'hi' : 'en';
+            translatePage();
+        });
+    </script>
+  <script src="/assets/chatbot.js"></script>
+</body>
+</html>

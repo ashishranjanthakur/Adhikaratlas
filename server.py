@@ -1,10 +1,20 @@
 from flask import Flask, request, jsonify, send_from_directory, redirect, url_for
 import re
 import os
+import json
 import tempfile
+from datetime import datetime
 from werkzeug.utils import secure_filename
 from flask_cors import CORS
 from flask_sqlalchemy import SQLAlchemy
+
+# Optional imports for DSS enrichment
+try:
+    import requests as http_requests
+    from bs4 import BeautifulSoup
+    SCRAPING_AVAILABLE = True
+except ImportError:
+    SCRAPING_AVAILABLE = False
 
 # Optional imports with fallbacks
 try:
@@ -52,6 +62,17 @@ def landing():
         return send_from_directory('.', 'landing.html')
     except:
         return '<h1>FRA Atlas</h1><p>Landing page not found. Try <a href="/atlas">/atlas</a> or <a href="/dashboard">/dashboard</a></p>'
+
+@app.route('/login')
+def login():
+    try:
+        return send_from_directory('.', 'login.html')
+    except:
+        return '<h1>FRA Atlas</h1><p>Login page not found.</p>'
+
+@app.route('/assets/<path:path>')
+def send_assets(path):
+    return send_from_directory('assets', path)
 
 @app.route('/atlas')
 def atlas():
@@ -145,112 +166,237 @@ def get_village_coords(village_name):
     return village_coords.get(village_name.upper())
 
 def extract_fields(text):
-    """Extract FRA patta fields from raw text using improved regex patterns"""
-    text_upper = text.upper()  # Make search case-insensitive
+    """Extract FRA patta fields from raw text using improved regex patterns.
     
-    # Enhanced patterns for different FRA patta formats
+    Extracts: name, village, area (with unit), coordinates (validated),
+    claim type, district, state, survey number, crops, title date.
+    """
+    text_upper = text.upper()
+    # Split into lines for line-level matching (avoids cross-line false matches)
+    lines = [l.strip() for l in text.split('\n') if l.strip()]
+    lines_upper = [l.upper() for l in lines]
+    
+    # ── NAME EXTRACTION ──────────────────────────────────────────────
     name_patterns = [
-        r"(?:NAME|CLAIMANT|HOLDER).*?[:=]\s*([A-Z][A-Za-z\s]{2,50})",
-        r"श्री\s+([A-Z][A-Za-z\s]{2,50})",  # Hindi pattern
-        r"([A-Z][A-Z\s]{3,30})\s+(?:VILLAGE|GRAM)",
+        r"(?:NAME|CLAIMANT|HOLDER)[^:\n]*[:=]\s*([A-Za-z][A-Za-z\s\.]{2,50})",
+        r"(?:धारक\s*(?:का\s*)?नाम|नाम)[^:\n]*[:=]\s*([A-Za-z][A-Za-z\s\.]{2,50})",  # Hindi label
+        r"श्री\s+([A-Z][A-Za-z\s\.]{2,50})",  # Hindi honorific
     ]
-    
-    village_patterns = [
-        r"(?:VILLAGE|GRAM|ग्राम|ଗ୍ରାମ).*?[:=]\s*([A-Z][A-Za-z\s]{2,30})",
-        r"(?:VIL|VILL)\s*[:-]\s*([A-Z][A-Za-z\s]{2,30})",
-        r"TEHSIL.*?(?:VILLAGE|GRAM).*?[:=]\s*([A-Z][A-Za-z\s]{2,30})",
-        r"(?:KUTINGIA|BHAINRIGUDA|BAMHANI|INDRAVELLI|KARANJIA|JAINOOR)",  # Known villages
-    ]
-    
-    area_patterns = [
-        r"(?:AREA|EXTENT|क्षेत्रफल|କ୍ଷେତ୍ରଫଳ).*?[:=]\s*([\d\.]+)\s*(?:ACRE|HECTARE|एकड़|हेक्टेयर|HA|AC)?",
-        r"([\d\.]+)\s*(?:ACRE|HECTARE|एकड़|हेक्टेयर|HA|AC)",
-        r"(?:TOTAL|कुल).*?([\d\.]+)\s*(?:ACRE|HECTARE|एकड़|हेक्टेयर|HA|AC)?",
-        r"CFR\s+AREA.*?([\d\.]+)\s*(?:HECTARES|ACRES)",  # CFR specific
-    ]
-    
-    coords_patterns = [
-        r"(?:GPS|COORDINATES|LAT|LON|LOCATION).*?([\d\.]+)[,\s]+([\d\.]+)",
-        r"(?:LATITUDE|LAT).*?([\d\.]+).*?(?:LONGITUDE|LON).*?([\d\.]+)",
-        r"([\d]{1,2}\.[\d]{4,6})[,\s]+([\d]{2,3}\.[\d]{4,6})",  # Lat,Lon format
-        r"([\d]{2,3}\.[\d]{4,6})[,\s]+([\d]{1,2}\.[\d]{4,6})",  # Lon,Lat format
-        r"(?:CENTER|CENTRE).*?([\d\.]+)[,\s]+([\d\.]+)",  # CFR center coordinates
-    ]
-    
-    # Extract fields using patterns
     name = None
     for pattern in name_patterns:
-        match = re.search(pattern, text_upper)
-        if match:
-            name = match.group(1).strip().title()
+        for line in lines:
+            match = re.search(pattern, line, re.IGNORECASE)
+            if match:
+                candidate = match.group(1).strip().title()
+                # Reject if it looks like a header/label rather than a person name
+                if len(candidate) > 2 and candidate.upper() not in ('FOREST', 'RIGHTS', 'CERTIFICATE', 'STATE', 'DISTRICT'):
+                    name = candidate
+                    break
+        if name:
             break
+    
+    # ── VILLAGE EXTRACTION ───────────────────────────────────────────
+    village_patterns = [
+        r"(?:VILLAGE|GRAM|ग्राम|ଗ୍ରାମ)[^:\n]*[:=]\s*([A-Za-z]{2,30})",
+        r"(?:VIL|VILL)\s*[:-]\s*([A-Za-z]{2,30})",
+    ]
+    KNOWN_VILLAGES = {'KUTINGIA', 'BHAINRIGUDA', 'BAMHANI', 'INDRAVELLI', 'KARANJIA', 'JAINOOR'}
     
     village = None
     for pattern in village_patterns:
-        match = re.search(pattern, text_upper)
-        if match:
-            village = match.group(1).strip().title()
+        for line in lines:
+            match = re.search(pattern, line, re.IGNORECASE)
+            if match:
+                village = match.group(1).strip().title()
+                break
+        if village:
             break
+    
+    # Fallback: scan for known village names anywhere in text
+    if not village:
+        for kv in KNOWN_VILLAGES:
+            if kv in text_upper:
+                village = kv.title()
+                break
+    
+    # ── AREA EXTRACTION ──────────────────────────────────────────────
+    area_patterns = [
+        # "Area: 2.5 acres" or "Area = 2.5 hectares"
+        r"(?:AREA|EXTENT|क्षेत्रफल|କ୍ଷେତ୍ରଫଳ)[^:\n]*[:=]\s*([\d\.]+)\s*(ACRE[S]?|HECTARE[S]?|एकड़|हेक्टेयर|HA|AC)?",
+        # "2.5 acres" standalone
+        r"([\d\.]+)\s+(ACRE[S]?|HECTARE[S]?|एकड़|हेक्टेयर|HA|AC)",
+        # CFR specific
+        r"CFR\s+AREA[^:]*[:=]?\s*([\d\.]+)\s*(HECTARE[S]?|ACRE[S]?)",
+    ]
     
     area = None
     area_value = "1.0"
     area_unit = "acres"
     for pattern in area_patterns:
-        match = re.search(pattern, text_upper)
-        if match:
-            area_value = match.group(1)
-            # Try to detect unit from surrounding text
-            if "HECTARE" in text_upper or "HA" in text_upper or "हेक्टेयर" in text_upper:
-                area_unit = "ha"
-            area = f"{area_value} {area_unit}"
+        for line in lines_upper:
+            match = re.search(pattern, line)
+            if match:
+                area_value = match.group(1)
+                # Detect unit from the MATCHED line only (not the whole document)
+                matched_text = match.group(0)
+                if match.lastindex and match.lastindex >= 2 and match.group(2):
+                    unit_str = match.group(2).upper()
+                    if unit_str in ('HECTARE', 'HECTARES', 'HA', 'हेक्टेयर'):
+                        area_unit = "ha"
+                    else:
+                        area_unit = "acres"
+                elif 'HECTARE' in matched_text or 'HA ' in matched_text:
+                    area_unit = "ha"
+                else:
+                    area_unit = "acres"
+                area = f"{area_value} {area_unit}"
+                break
+        if area:
             break
     
-    # Smart coordinate extraction and validation
-    coords = "78.9629,20.5937"  # Default coordinates (center of India)
+    # ── COORDINATE EXTRACTION ────────────────────────────────────────
+    coords_patterns = [
+        r"(?:GPS|COORDINATES?|LOCATION)[^:]*[:=]?\s*([\d\.]+)[,\s]+([\d\.]+)",
+        r"(?:LATITUDE|LAT)[^:]*[:=]?\s*([\d\.]+).*?(?:LONGITUDE|LON)[^:]*[:=]?\s*([\d\.]+)",
+        r"([\d]{1,2}\.[\d]{4,6})[,\s]+([\d]{2,3}\.[\d]{4,6})",
+        r"([\d]{2,3}\.[\d]{4,6})[,\s]+([\d]{1,2}\.[\d]{4,6})",
+        r"(?:CENTER|CENTRE)[^:]*[:=]?\s*([\d\.]+)[,\s]+([\d\.]+)",
+    ]
+    
+    coords = "78.9629,20.5937"  # Default: center of India
     coord_confidence = "low"
     
     for pattern in coords_patterns:
-        match = re.search(pattern, text_upper)
-        if match:
-            if len(match.groups()) >= 2:
+        for line in lines_upper:
+            match = re.search(pattern, line)
+            if match and len(match.groups()) >= 2:
                 val1, val2 = match.group(1), match.group(2)
                 
-                # Try both interpretations: lat,lon and lon,lat
-                valid1, lat1, lon1 = is_valid_indian_coordinates(val1, val2)  # Assume lat,lon
-                valid2, lat2, lon2 = is_valid_indian_coordinates(val2, val1)  # Assume lon,lat
+                # Try both orderings: lat,lon and lon,lat
+                valid1, lat1, lon1 = is_valid_indian_coordinates(val1, val2)
+                valid2, lat2, lon2 = is_valid_indian_coordinates(val2, val1)
                 
                 if valid1:
-                    coords = f"{lon1},{lat1}"  # Leaflet uses lon,lat format
+                    coords = f"{lon1},{lat1}"
                     coord_confidence = "high"
                     break
-                elif valid2: 
-                    coords = f"{lon2},{lat2}"  # Already in lon,lat format
+                elif valid2:
+                    coords = f"{lon2},{lat2}"
                     coord_confidence = "high"
                     break
+        if coord_confidence == "high":
+            break
     
-    # If coordinates not found or invalid, try to use village-based coordinates
+    # Fallback: use village center coordinates
     if coord_confidence == "low" and village:
         village_coord = get_village_coords(village)
         if village_coord:
             coords = village_coord
             coord_confidence = "medium"
     
-    # Detect claim type
+    # ── CLAIM TYPE DETECTION ─────────────────────────────────────────
+    # Use word-boundary matching to avoid false positives like "CERTIFICATE" → "CR"
     claim_type = "IFR"  # Default
-    if re.search(r"(?:CFR|COMMUNITY|सामुदायिक)", text_upper):
+    if re.search(r"\bCFR\b|COMMUNITY\s+FOREST\s+RIGHTS|सामुदायिक", text_upper):
         claim_type = "CFR"
-    elif re.search(r"(?:CR|CONVERSION|परिवर्तन)", text_upper):
+    elif re.search(r"\bCONVERSION\s+RIGHTS?\b|परिवर्तन", text_upper):
         claim_type = "CR"
+    # Explicit IFR detection (overrides default only if specific keywords found)
+    if re.search(r"\bIFR\b|INDIVIDUAL\s+FOREST\s+RIGHTS|व्यक्तिगत", text_upper):
+        claim_type = "IFR"
     
-    return {
+    # ── ADDITIONAL FIELD EXTRACTION ──────────────────────────────────
+    # District
+    district = None
+    district_match = re.search(r"DISTRICT[^:\n]*[:=]\s*([A-Za-z\s]{2,40})", text, re.IGNORECASE)
+    if district_match:
+        district = district_match.group(1).strip().title()
+    
+    # State
+    state = None
+    state_match = re.search(r"STATE[^:\n]*[:=]\s*([A-Za-z\s]{2,30})", text, re.IGNORECASE)
+    if state_match:
+        state = state_match.group(1).strip().title()
+    # Fallback: detect state from known keywords
+    if not state:
+        if 'MADHYA PRADESH' in text_upper or 'मध्य प्रदेश' in text:
+            state = 'Madhya Pradesh'
+        elif 'ODISHA' in text_upper or 'ORISSA' in text_upper or 'ओडिशा' in text:
+            state = 'Odisha'
+        elif 'TELANGANA' in text_upper or 'तेलंगाना' in text:
+            state = 'Telangana'
+    
+    # Survey number
+    survey_no = None
+    survey_match = re.search(r"(?:SURVEY\s*(?:NO|NUMBER)?|SY\.?\s*NO|KH\.|AC\.?\s*NO)[^:\n]*[:=.]?\s*([A-Za-z0-9\.\/\-]+(?:\s*[,]\s*[A-Za-z0-9\.\/\-]+)*)", text, re.IGNORECASE)
+    if survey_match:
+        survey_no = survey_match.group(1).strip()
+    
+    # Crops
+    crops = []
+    crops_match = re.search(r"(?:CROPS?\s*(?:GROWN)?|फसल|उगाई)[^:\n]*[:=]\s*(.+)", text, re.IGNORECASE)
+    if crops_match:
+        crops_text = crops_match.group(1).strip()
+        # Split on common delimiters and clean
+        raw_crops = re.split(r'[,/;।]+', crops_text)
+        crops = [c.strip().title() for c in raw_crops if c.strip() and len(c.strip()) > 1]
+        # Filter out non-crop words
+        crops = [c for c in crops if c.upper() not in ('AND', 'OR', 'ETC', 'THE')]
+    
+    # Title date
+    title_date = None
+    date_match = re.search(r"(?:TITLE|DISTRIBUTION|वितरण)\s*(?:DATE|दिनांक)?[^:\n]*[:=]\s*(.+)", text, re.IGNORECASE)
+    if date_match:
+        title_date = date_match.group(1).strip()
+    
+    # Cultivation since (year)
+    cultivation_since = None
+    cult_match = re.search(r"(?:CULTIVATION\s*SINCE|खेती\s*से)[^:\n]*[:=]\s*(\d{4})", text, re.IGNORECASE)
+    if cult_match:
+        cultivation_since = int(cult_match.group(1))
+    
+    # Water source
+    water_source = None
+    water_match = re.search(r"(?:WATER\s*SOURCE|जल\s*स्रोत)[^:\n]*[:=]\s*(.+)", text, re.IGNORECASE)
+    if water_match:
+        water_source = water_match.group(1).strip().title()
+    
+    # ── BUILD RESULT ─────────────────────────────────────────────────
+    fields_found = sum(1 for x in [name, village, area] if x)
+    if fields_found == 3 and coord_confidence == "high":
+        confidence = "high"
+    elif fields_found >= 2:
+        confidence = "medium"
+    else:
+        confidence = "low"
+    
+    result = {
         "name": name or "Unknown Claimant",
         "village": village or "Unknown Village",
         "area": area or f"{area_value} {area_unit}",
         "coords": coords,
         "type": claim_type,
-        "confidence": "high" if (name and village and area and coord_confidence == "high") else "medium" if (name and village) else "low",
-        "coord_confidence": coord_confidence
+        "confidence": confidence,
+        "coord_confidence": coord_confidence,
     }
+    
+    # Add optional fields only if extracted (enriches DSS input)
+    if district:
+        result["district"] = district
+    if state:
+        result["state"] = state
+    if survey_no:
+        result["survey_no"] = survey_no
+    if crops:
+        result["crops"] = crops
+    if title_date:
+        result["title_date"] = title_date
+    if cultivation_since:
+        result["cultivation_since"] = cultivation_since
+    if water_source:
+        result["water_source"] = water_source
+    
+    return result
 
 def mock_ocr_extraction(filename):
     """Mock OCR extraction for demo purposes when Tesseract is not available"""
@@ -310,6 +456,55 @@ def mock_ocr_extraction(filename):
             extracted['coord_confidence'] = 'high'
     
     return selected_sample['text'], extracted
+
+@app.route("/chat", methods=["POST"])
+def chat():
+    """AI Chatbot endpoint for project guidance and general AI support"""
+    try:
+        data = request.json
+        query = data.get('query', '').lower()
+        lang = data.get('lang', 'en-IN')
+        
+        # Project-specific Knowledge Base (Mock responses for demo)
+        responses = {
+            'en-IN': {
+                'greeting': "Namaste! I am AdhikarSahayak, your FRA and land rights guide. How can I help you today?",
+                'atlas': "You can use the **AdhikarAtlas** to see forest land claims, village boundaries, and specialized GIS mapping. Click the 'Atlas' link in the navigation bar to start.",
+                'dashboard': "The **Dashboard** provides real-time statistics on FRA implementation across states. You can track pending vs. approved claims there.",
+                'ocr': "You can digitize your paper Pattas by uploading them in the Atlas section. Our AI will extract the data automatically.",
+                'schemes': "Based on your land type, we can recommend government schemes like PM-Kisan or specialized tribal development funds. Try uploading your Patta in the Atlas!",
+                'default': "I understand you are asking about land rights. AdhikarAtlas is here to help you digitize your records and access government benefits. What else would you like to know?"
+            },
+            'hi-IN': {
+                'greeting': "नमस्ते! मैं अधिकारसहायक हूँ, आपका वन अधिकार और भूमि अधिकार मार्गदर्शक। मैं आज आपकी क्या मदद कर सकता हूँ?",
+                'atlas': "आप वन भूमि दावों, ग्राम सीमाओं और विशेष GIS मैपिंग को देखने के लिए **अधिकारएटलस** का उपयोग कर सकते हैं। शुरू करने के लिए नेविगेशन बार में 'एटलस' लिंक पर क्लिक करें।",
+                'dashboard': "डैशबोर्ड राज्यों में FRA कार्यान्वयन पर वास्तविक समय के आंकड़े प्रदान करता है। आप वहां लंबित बनाम स्वीकृत दावों को ट्रैक कर सकते हैं।",
+                'ocr': "आप एटलस अनुभाग में अपलोड करके अपने कागजी पट्टों को डिजिटल बना सकते हैं। हमारा AI डेटा को स्वचालित रूप से निकाल लेगा।",
+                'schemes': "आपकी भूमि के प्रकार के आधार पर, हम PM-Kisan या विशेष जनजातीय विकास निधि जैसी सरकारी योजनाओं की सिफारिश कर सकते हैं। एटलस में अपना पट्टा अपलोड करने का प्रयास करें!",
+                'default': "मैं समझता हूँ कि आप भूमि अधिकारों के बारे में पूछ रहे हैं। अधिकारएटलस आपके रिकॉर्ड को डिजिटल बनाने और सरकारी लाभों तक पहुँचने में आपकी सहायता के लिए यहाँ है। आप और क्या जानना चाहेंगे?"
+            }
+        }
+
+        # Select response set (fallback to English if lang not found)
+        res_set = responses.get(lang, responses['en-IN'])
+        
+        # Keyword matching
+        reply = res_set['greeting']
+        if any(word in query for word in ['atlas', 'map', 'एटलस', 'नक्शा']):
+            reply = res_set['atlas']
+        elif any(word in query for word in ['dashboard', 'stats', 'डैशबोर्ड', 'आंकड़े']):
+            reply = res_set['dashboard']
+        elif any(word in query for word in ['upload', 'ocr', 'patta', 'अपलोड', 'पट्टा']):
+            reply = res_set['ocr']
+        elif any(word in query for word in ['scheme', 'benefit', 'money', 'योजना', 'लाभ']):
+            reply = res_set['schemes']
+        elif query:
+            reply = res_set['default']
+
+        return jsonify({"reply": reply})
+
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
 
 @app.route("/ocr", methods=["POST"])
 def ocr_patta():
@@ -648,231 +843,299 @@ REAL_GOVT_STATS = {
 }
 
 # Skip loading from JavaScript file for now to ensure data is properly available
-print("✅ Real FRA data loaded from embedded data")
-print(f"📊 Loaded: {len(REAL_PARCELS)} parcels, {len(REAL_VILLAGE_DATA)} villages, {len(REAL_GOVT_STATS)} states")
+print("[OK] Real FRA data loaded from embedded data")
+print(f"[DATA] Loaded: {len(REAL_PARCELS)} parcels, {len(REAL_VILLAGE_DATA)} villages, {len(REAL_GOVT_STATS)} states")
 
 @app.route("/dss", methods=["POST"])
 def dss():
-    """Advanced Decision Support System using real FRA data for personalized scheme recommendations"""
-    data = request.json
-    recommendations = []
+    """Advanced Decision Support System.
     
-    # Extract basic parameters
+    Uses a layered data strategy:
+      1. Caller-provided fields (e.g. OCR-extracted crops, state) — PRIMARY
+      2. Database parcel match by holder name — ENRICHMENT
+      3. Database village data — CONTEXT
+      4. Sensible defaults — FALLBACK
+    
+    Returns scored, prioritised scheme recommendations.
+    """
+    data = request.json or {}
+    current_year = datetime.now().year
+    
+    # ── 1. EXTRACT BASIC PARAMETERS ──────────────────────────────────
     village_name = data.get('village', 'Unknown')
     claim_type = data.get('type', 'IFR').upper()
     holder_name = data.get('name', 'Unknown Holder')
+    caller_state = data.get('state', '')
+    caller_crops = data.get('crops', [])  # OCR may send this
+    if isinstance(caller_crops, str):
+        caller_crops = [c.strip() for c in caller_crops.split(',') if c.strip()]
+    caller_water_source = data.get('water_source', '')
+    caller_cultivation_since = data.get('cultivation_since', None)
     
     try:
-        area_val = float(data.get("area", "1.0").split()[0])
-    except:
+        area_str = str(data.get('area', '1.0'))
+        area_val = float(re.search(r'[\d.]+', area_str).group())
+    except Exception:
         area_val = 1.0
     
-    # Get real village data for intelligent recommendations
+    # ── 2. DATABASE LOOKUP (enrichment, not override) ────────────────
     village_data = REAL_VILLAGE_DATA.get(village_name, {})
-    state = village_data.get('state', 'Unknown')
-    district = village_data.get('district', 'Unknown')
+    
+    # Find best matching parcel: prefer holder-name match, fallback to village
+    matching_parcel = None
+    village_parcel_fallback = None
+    for parcel in REAL_PARCELS:
+        if parcel.get('holder', '').lower() == holder_name.lower():
+            matching_parcel = parcel
+            break
+        if parcel.get('village', '').lower() == village_name.lower() and not village_parcel_fallback:
+            village_parcel_fallback = parcel
+    if not matching_parcel:
+        matching_parcel = village_parcel_fallback
+    
+    # ── 3. MERGE DATA: caller > parcel > village > defaults ──────────
+    state = caller_state or village_data.get('state', 'Unknown')
+    district = data.get('district', '') or village_data.get('district', 'Unknown')
+    
+    crops = caller_crops
+    if not crops and matching_parcel:
+        crops = matching_parcel.get('crops', [])
+    
+    water_source = caller_water_source or (matching_parcel.get('water_source', '') if matching_parcel else '')
+    
+    cultivation_since = caller_cultivation_since
+    if not cultivation_since and matching_parcel:
+        cultivation_since = matching_parcel.get('cultivation_since')
+    if not cultivation_since:
+        cultivation_since = 2010
+    else:
+        cultivation_since = int(cultivation_since)
+    
     water_index = village_data.get('water_index', data.get('water_index', 0.3))
     forest_cover = village_data.get('forest_cover', 0.5)
     tribal_households = village_data.get('tribal_households', 0)
     total_households = village_data.get('total_households', 1)
+    years_cultivating = current_year - cultivation_since
     
-    # Find matching parcel data for crop-specific recommendations
-    matching_parcel = None
-    for parcel in REAL_PARCELS:
-        if (parcel.get('village', '').lower() == village_name.lower() or 
-            parcel.get('holder', '').lower() == holder_name.lower()):
-            matching_parcel = parcel
-            break
+    # Normalise crop names for matching
+    crops_lower = {c.lower() for c in crops}
     
-    # Get crops and other land characteristics
-    crops = matching_parcel.get('crops', []) if matching_parcel else []
-    water_source = matching_parcel.get('water_source', 'Unknown') if matching_parcel else 'Unknown'
-    cultivation_since = matching_parcel.get('cultivation_since', 2010) if matching_parcel else 2010
+    print(f"DSS: {holder_name} | {village_name}, {state} | {area_val}ac | {claim_type} | crops={crops}")
     
-    print(f"🔍 DSS Analysis for {holder_name} in {village_name}, {state}:")
-    print(f"   Area: {area_val} acres, Type: {claim_type}, Crops: {crops}")
-    print(f"   Water Index: {water_index}, Forest Cover: {forest_cover*100:.0f}%")
+    # ── 4. SCORED RECOMMENDATIONS ────────────────────────────────────
+    # Each entry: (score, recommendation_text)
+    scored = []
     
-    # === PERSONALIZED RECOMMENDATIONS BASED ON REAL DATA ===
+    def add(score, text):
+        scored.append((score, text))
     
-    # 1. AGRICULTURAL SCHEMES (based on crops and area)
-    if claim_type in ['IFR', 'INDIVIDUAL']:
-        if area_val >= 2.0:
-            recommendations.append(f"✅ PM-KISAN: ₹6,000/year direct benefit (Area: {area_val} acres qualifies)")
+    # --- CORE AGRICULTURAL SCHEMES ---
+    if claim_type in ('IFR', 'INDIVIDUAL', 'CR'):
+        # PM-KISAN: eligible for all farmers with holdings up to 2 hectares (~5 acres)
+        if area_val <= 5.0:
+            add(95, f"PM-KISAN: Rs 6,000/year direct benefit transfer ({area_val} acres qualifies - under 5 acre limit)")
         
-        if 'Paddy' in crops or 'Rice' in crops:
-            recommendations.append("🌾 PM-FBY (Fasal Bima Yojana): Crop insurance for paddy cultivation")
+        # Crop insurance
+        if crops_lower & {'paddy', 'rice', 'wheat', 'maize', 'cotton', 'sugarcane', 'jowar', 'bajra'}:
+            insurable = [c for c in crops if c.lower() in {'paddy', 'rice', 'wheat', 'maize', 'cotton', 'sugarcane', 'jowar', 'bajra'}]
+            add(88, f"PM-FBY (Fasal Bima Yojana): Crop insurance for {', '.join(insurable)} at 1.5-5% premium")
         
-        if 'Cotton' in crops:
-            recommendations.append("🌱 Technology Mission on Cotton: Improved seeds & farming techniques")
-            
-        if 'Maize' in crops or 'Jowar' in crops:
-            recommendations.append("🌽 National Food Security Mission: Coarse cereals promotion")
-            
-        if any(spice in str(crops).lower() for spice in ['turmeric', 'ginger', 'cardamom']):
-            recommendations.append("🌿 Spices Board Schemes: Value addition & export promotion")
+        # Crop-specific schemes
+        if crops_lower & {'paddy', 'rice'}:
+            add(82, "National Food Security Mission (Rice): Seed subsidy, SRI technique training, Rs 50,000/ha assistance")
+        
+        if crops_lower & {'wheat'}:
+            add(82, "National Food Security Mission (Wheat): Certified seed distribution, zero-tillage equipment")
+        
+        if crops_lower & {'cotton'}:
+            add(85, "Technology Mission on Cotton: HDP seeds, IPM kits, drip irrigation subsidy (60% cost)")
+        
+        if crops_lower & {'maize', 'jowar', 'bajra', 'finger millet', 'ragi'}:
+            add(80, "National Food Security Mission (Coarse Cereals): Seed minikits, INM/IPM demonstrations")
+        
+        if crops_lower & {'turmeric', 'ginger', 'cardamom', 'pepper', 'cinnamon'}:
+            spice_crops = [c for c in crops if c.lower() in {'turmeric', 'ginger', 'cardamom', 'pepper', 'cinnamon'}]
+            add(78, f"Spices Board Schemes: Quality improvement & export promotion for {', '.join(spice_crops)}")
+        
+        if crops_lower & {'vegetables', 'orange', 'mango', 'banana'}:
+            add(76, "Mission for Integrated Development of Horticulture (MIDH): Rs 40,000/ha planting material subsidy")
+        
+        if crops_lower & {'sugarcane'}:
+            add(77, "Sugarcane Development: Settlings subsidy, ratoon management, Fair & Remunerative Price (FRP) support")
     
-    # 2. WATER & IRRIGATION SCHEMES (based on water index and source)
+    # --- WATER & IRRIGATION ---
     if water_index < 0.3:
-        recommendations.append(f"💧 Jal Jeevan Mission: Priority for water-stressed area (Index: {water_index:.2f})")
-        if state == 'Madhya Pradesh':
-            recommendations.append("🚰 MP Jal Jeevan Mission: Borewell drilling subsidy available")
-        elif state == 'Odisha':
-            recommendations.append("🚰 Odisha Jal Jeevan Mission: Community pond renovation priority")
+        add(90, f"Jal Jeevan Mission: Priority area - water stress index {water_index:.2f} (threshold: 0.30)")
     
-    if water_source == 'Stream' or water_source == 'Pond':
-        recommendations.append("🏞️ MGNREGA Water Conservation: Check dam & pond deepening works")
+    if water_source.lower() in ('stream', 'natural stream', 'pond', 'rainwater', 'rainfed'):
+        add(72, f"MGNREGA Water Conservation: Check dam, pond deepening, contour trenching (water source: {water_source})")
+    elif water_source.lower() in ('borewell', 'tubewell'):
+        add(65, "PMKSY Micro Irrigation: Drip/sprinkler subsidy up to 55% for borewell-fed fields")
     
-    # 3. COMMUNITY & CFR SCHEMES
-    if claim_type in ['CFR', 'COMMUNITY']:
-        recommendations.append(f"🌳 CAMPA Funds: Community forest management (Area: {area_val} acres eligible)")
-        recommendations.append("👥 MGNREGA: Soil & water conservation, plantation work")
-        
-        if area_val > 50:  # Large CFR areas
-            recommendations.append("🦋 Biodiversity Conservation: Payment for ecosystem services")
-            recommendations.append("🏛️ Eco-tourism Development: Community-based tourism potential")
+    # --- CFR / COMMUNITY ---
+    if claim_type in ('CFR', 'COMMUNITY'):
+        add(92, f"CAMPA Funds: Community forest management for {area_val:.1f} acres")
+        add(85, "MGNREGA Plantation: Community afforestation & soil conservation works")
+        if area_val > 50:
+            add(80, "Green India Mission: Biodiversity conservation & payment for ecosystem services")
+            add(75, "Eco-tourism Development: Community-based forest tourism potential")
+        if area_val > 100:
+            add(78, "REDD+ Carbon Credits: Revenue from verified carbon emission reductions")
     
-    # 4. STATE-SPECIFIC SCHEMES
+    # --- STATE-SPECIFIC SCHEMES ---
     if state == 'Madhya Pradesh':
-        recommendations.append("🏛️ MP Mukhyamantri Kisan Kalyan Yojana: Additional ₹4,000 for farmers")
+        add(88, "MP Mukhyamantri Kisan Kalyan Yojana: Rs 4,000/year additional to PM-KISAN beneficiaries")
         if forest_cover > 0.7:
-            recommendations.append("🌲 MP Forest Plus: Carbon credit benefits for high forest cover")
-            
+            add(70, f"MP Forest Plus: Carbon credit revenue (forest cover: {forest_cover*100:.0f}%)")
+        if area_val <= 2.0:
+            add(75, "MP Bhulekh: Free digitised land record & Khasra copy for small holders")
+    
     elif state == 'Odisha':
-        recommendations.append("🏛️ Odisha KALIA Scheme: ₹10,000 assistance for small farmers")
-        if 'Finger Millet' in crops or 'Niger' in crops:
-            recommendations.append("🌾 Odisha Millets Mission: Traditional crop promotion & market linkage")
+        if area_val <= 5.0:
+            add(90, "KALIA Scheme: Rs 10,000/year for small & marginal farmers (financial assistance)")
+        if crops_lower & {'finger millet', 'niger', 'ragi', 'little millet', 'foxtail millet'}:
+            millet_crops = [c for c in crops if c.lower() in {'finger millet', 'niger', 'ragi', 'little millet', 'foxtail millet'}]
+            add(83, f"Odisha Millets Mission: Procurement at MSP + Rs 10/kg bonus for {', '.join(millet_crops)}")
         if tribal_households > 50:
-            recommendations.append("👥 Odisha Tribal Development: Special focus area benefits")
-            
+            add(72, f"Odisha Tribal Development: Special area benefits ({tribal_households} tribal households)")
+    
     elif state == 'Telangana':
-        recommendations.append("🏛️ Rythu Bandhu: ₹10,000/acre investment support")
-        recommendations.append("💰 Rythu Bima: ₹5 lakh life insurance for farmers")
+        add(90, f"Rythu Bandhu: Rs 10,000/acre/year investment support (= Rs {area_val*10000:,.0f} for {area_val} acres)")
+        add(82, "Rythu Bima: Rs 5 lakh life insurance, zero premium for enrolled farmers")
+        if crops_lower & {'cotton'}:
+            add(78, "Telangana Cotton Procurement: Direct purchase at MSP through CCI centres")
     
-    # 5. TRIBAL-SPECIFIC SCHEMES
-    if data.get('tribal', True) or tribal_households > 0:
-        recommendations.append("🏛️ TSP (Tribal Sub Plan): Priority funding for tribal areas")
-        recommendations.append("🎓 Post Matric Scholarship: Education support for ST students")
-        
-        if cultivation_since < 2010:
-            recommendations.append("⚖️ Land Rights Recognition: Documentation support for traditional cultivators")
+    # --- TRIBAL-SPECIFIC ---
+    is_tribal = data.get('tribal', True) or tribal_households > 0
+    if is_tribal:
+        add(70, "TSP (Tribal Sub Plan): Priority funding for education, health & livelihood in tribal areas")
+        add(65, "Post Matric Scholarship (ST): Full tuition + Rs 1,200/month maintenance allowance")
+        if years_cultivating > 15:
+            add(68, f"Traditional Forest Dweller Recognition: Documentation support ({years_cultivating} years of cultivation)")
     
-    # 6. FOREST & NTFP SCHEMES
+    # --- FOREST & NTFP ---
     if forest_cover > 0.6:
-        recommendations.append(f"🌿 NTFP Collection Rights: Value addition for forest produce (Forest cover: {forest_cover*100:.0f}%)")
-        recommendations.append("🐝 Honey Mission: Beekeeping promotion in forest areas")
+        add(73, f"NTFP Collection & Value Addition: Training + market linkage (forest cover: {forest_cover*100:.0f}%)")
+        add(60, "National Beekeeping & Honey Mission: Rs 2 lakh/unit subsidy for forest beekeeping")
+    if forest_cover > 0.4:
+        add(55, "Van Dhan Vikas Kendra: NTFP processing centre - MFP aggregation & value addition")
     
-    # 7. SOIL & SUSTAINABILITY
-    recommendations.append("🔬 Soil Health Card: Free soil testing & nutrient management")
-    
+    # --- SOIL & SUSTAINABILITY ---
+    add(50, "Soil Health Card: Free soil testing, nutrient/fertilizer recommendations")
     if area_val > 3.0:
-        recommendations.append("🌱 Organic Certification: Support for organic farming transition")
+        add(58, "Paramparagat Krishi Vikas Yojana: Rs 50,000/ha for organic farming transition (3 years)")
     
-    # 8. FINANCIAL INCLUSION
-    recommendations.append("💳 KCC (Kisan Credit Card): Easy agricultural loans at 7% interest")
+    # --- FINANCIAL INCLUSION ---
+    add(60, "KCC (Kisan Credit Card): Agricultural loans at 4% effective interest (with subvention)")
+    if area_val < 2.0:
+        add(62, "PM-KISAN FPO: Rs 15 lakh/FPO support for farmer producer organisations")
     
-    if area_val < 2.0:  # Small farmers
-        recommendations.append("💰 PM-KISAN FPO: Farmer Producer Organization benefits for small holders")
-    
-    # 9. MARKET LINKAGE (based on crops and location)
+    # --- MARKET LINKAGE ---
     if crops:
-        recommendations.append(f"📱 e-NAM Platform: Online market access for {', '.join(crops[:2])}")
+        add(55, f"e-NAM Platform: Online transparent auction for {', '.join(crops[:3])}")
+        if crops_lower & {'paddy', 'wheat', 'cotton', 'jowar', 'bajra', 'maize'}:
+            msp_crops = [c for c in crops if c.lower() in {'paddy', 'wheat', 'cotton', 'jowar', 'bajra', 'maize'}]
+            add(75, f"MSP Procurement: Minimum Support Price guarantee for {', '.join(msp_crops)}")
     
-    # 10. EMERGENCY SUPPORT
-    years_since_title = 2024 - cultivation_since
-    if years_since_title > 10:
-        recommendations.append(f"🛡️ PM-FASAL: Weather-based crop insurance (Cultivating since {cultivation_since})")
+    # --- LONG-TERM SUPPORT ---
+    if years_cultivating > 10:
+        add(52, f"PM-FASAL (Weather Insurance): Parametric insurance - auto payout on weather trigger (farming since {cultivation_since})")
     
-    # Ensure we have recommendations
+    # ── 5. SORT BY SCORE & FORMAT ────────────────────────────────────
+    scored.sort(key=lambda x: x[0], reverse=True)
+    
+    # Mark top 3 as priority
+    recommendations = []
+    for i, (score, text) in enumerate(scored):
+        if i < 3:
+            recommendations.append(f"[PRIORITY] {text}")
+        else:
+            recommendations.append(text)
+    
     if not recommendations:
-        recommendations.append("📋 General FRA Support: Contact Block/District office for scheme enrollment")
+        recommendations.append("General FRA Support: Contact Block/District office for scheme enrollment")
     
-    # Add priority marker for most relevant schemes (top 3)
-    if len(recommendations) > 3:
-        for i in range(min(3, len(recommendations))):
-            if not recommendations[i].startswith('🔥'):
-                recommendations[i] = '🔥 ' + recommendations[i]
-    
-    # === Enrich with live scheme details via scraping (best-effort with cache) ===
+    # ── 6. ENRICH WITH LIVE SCHEME DETAILS (best-effort) ─────────────
     enriched = []
-    try:
-        def fetch_scheme_brief(name: str):
-            cache_key = f"cache_scheme_{name}"
-            cache_dir = os.path.join(tempfile.gettempdir(), "fra_cache")
-            os.makedirs(cache_dir, exist_ok=True)
-            cache_path = os.path.join(cache_dir, cache_key + ".json")
-            # simple file cache
-            if os.path.exists(cache_path):
-                try:
-                    with open(cache_path, 'r', encoding='utf-8') as f:
-                        return json.load(f)
-                except Exception:
-                    pass
-            # very light curated sources
-            sources = [
-                ("PM-KISAN", "https://pmkisan.gov.in/"),
-                ("PM-FBY", "https://pmfby.gov.in/"),
-                ("KALIA", "https://kalia.odisha.gov.in/"),
-                ("Rythu Bandhu", "https://rythubandhu.telangana.gov.in/"),
-                ("Jal Jeevan Mission", "https://jaljeevanmission.gov.in/"),
-                ("MGNREGA", "https://nrega.nic.in/"),
-                ("KCC", "https://www.rbi.org.in/"),
-            ]
+    if SCRAPING_AVAILABLE:
+        SCHEME_URLS = {
+            "PM-KISAN": "https://pmkisan.gov.in/",
+            "PM-FBY": "https://pmfby.gov.in/",
+            "KALIA": "https://kalia.odisha.gov.in/",
+            "Rythu Bandhu": "https://rythubandhu.telangana.gov.in/",
+            "Jal Jeevan": "https://jaljeevanmission.gov.in/",
+            "MGNREGA": "https://nrega.nic.in/",
+            "KCC": "https://www.pmkisan.gov.in/",
+            "e-NAM": "https://enam.gov.in/",
+        }
+        cache_dir = os.path.join(tempfile.gettempdir(), "fra_cache")
+        os.makedirs(cache_dir, exist_ok=True)
+        
+        for rec in recommendations[:6]:
             url = None
-            for key, u in sources:
-                if key.lower() in name.lower():
+            for key, u in SCHEME_URLS.items():
+                if key.lower() in rec.lower():
                     url = u
                     break
             if not url:
-                return None
+                continue
+            cache_path = os.path.join(cache_dir, f"scheme_{url.replace('/', '_').replace(':', '')}.json")
             try:
-                resp = requests.get(url, timeout=6)
-                text = resp.text
-                soup = BeautifulSoup(text, 'lxml')
-                # heuristic: first meaningful paragraph
+                if os.path.exists(cache_path):
+                    with open(cache_path, 'r', encoding='utf-8') as f:
+                        enriched.append(json.load(f))
+                    continue
+                resp = http_requests.get(url, timeout=5)
+                soup = BeautifulSoup(resp.text, 'html.parser')
                 p = soup.find('p')
                 brief = p.get_text(strip=True)[:280] if p else None
-                data = {"name": name, "url": url, "brief": brief}
+                info = {"name": rec[:80], "url": url, "brief": brief}
                 with open(cache_path, 'w', encoding='utf-8') as f:
-                    json.dump(data, f, ensure_ascii=False)
-                return data
-            except Exception:
-                return None
-        for rec in recommendations[:6]:
-            info = fetch_scheme_brief(rec)
-            if info:
+                    json.dump(info, f, ensure_ascii=False)
                 enriched.append(info)
-    except Exception:
-        pass
-
-    # === Optional: Local free LLM (Ollama) summary ===
+            except Exception:
+                pass
+    
+    # ── 7. OPTIONAL LLM SUMMARY ──────────────────────────────────────
     llm_summary = None
     try:
         ollama_url = os.environ.get('OLLAMA_URL', 'http://localhost:11434')
         model = os.environ.get('OLLAMA_MODEL', 'llama3.1:8b')
         prompt = (
-            "You are a helpful assistant generating a short, clear, actionable summary of schemes. "
-            f"Village: {village_name}, State: {state}, Claim type: {claim_type}, Area: {area_val} acres. "
-            f"Crops: {', '.join(crops) if crops else 'Unknown'}. Water index: {water_index}. Forest cover: {forest_cover}. "
-            f"Recommendations: {pyjson.dumps(recommendations, ensure_ascii=False)}. "
-            "In 3-5 bullet points, highlight the most relevant benefits and next steps (no emojis, <= 650 chars)."
+            "You are a helpful assistant. Generate a short, clear, actionable summary of schemes. "
+            f"Village: {village_name}, State: {state}, Claim: {claim_type}, Area: {area_val} acres. "
+            f"Crops: {', '.join(crops) if crops else 'Unknown'}. "
+            f"Recommendations: {json.dumps(recommendations[:8], ensure_ascii=False)}. "
+            "In 3-5 bullet points, highlight the most relevant benefits and next steps (<=650 chars)."
         )
-        try:
-            r = requests.post(
-                f"{ollama_url}/api/generate",
-                json={"model": model, "prompt": prompt, "stream": False},
-                timeout=6
-            )
-            if r.ok:
-                data_r = r.json()
-                llm_summary = data_r.get('response')
-        except Exception:
-            llm_summary = None
+        r = http_requests.post(
+            f"{ollama_url}/api/generate",
+            json={"model": model, "prompt": prompt, "stream": False},
+            timeout=6
+        )
+        if r.ok:
+            llm_summary = r.json().get('response')
     except Exception:
-        llm_summary = None
-
-    print(f"💡 Generated {len(recommendations)} personalized recommendations (enriched: {len(enriched)}; llm: {bool(llm_summary)})")
-    return jsonify({"recommendations": recommendations, "enriched": enriched, "llm_summary": llm_summary})
+        pass
+    
+    print(f"DSS: {len(recommendations)} recommendations (enriched: {len(enriched)}, llm: {bool(llm_summary)})")
+    return jsonify({
+        "recommendations": recommendations,
+        "enriched": enriched,
+        "llm_summary": llm_summary,
+        "meta": {
+            "village": village_name,
+            "state": state,
+            "crops_used": crops,
+            "area_acres": area_val,
+            "claim_type": claim_type,
+            "data_sources": {
+                "caller": bool(caller_crops or caller_state),
+                "parcel_db": bool(matching_parcel),
+                "village_db": bool(village_data),
+            }
+        }
+    })
 
 @app.route("/dashboard-stats", methods=["GET"])
 def get_dashboard_stats():
@@ -931,23 +1194,23 @@ def get_dashboard_stats():
     })
 
 if __name__ == "__main__":
-    print("🌳 Starting FRA Atlas Server...")
-    print(f"📊 Real data loaded: {len(REAL_PARCELS) if 'REAL_PARCELS' in globals() else 0} parcels")
-    print(f"🗺️ Villages: {len(REAL_VILLAGE_DATA) if 'REAL_VILLAGE_DATA' in globals() else 0}")
-    print(f"🔍 OCR Status: {'Mock OCR (Tesseract not installed)' if not TESSERACT_AVAILABLE else 'Real OCR Available'}")
-    print("\n🚀 Server starting at http://localhost:5001")
-    print("📱 Open these in your browser:")
-    print("   • http://localhost:5001/ - API Health Check")
-    print("   • landing.html - Main Landing Page")
-    print("   • index.html - Interactive Atlas")
-    print("   • dashboard.html - Analytics Dashboard")
-    print("   • test_upload.html - OCR Testing")
-    print("\n⏹️ Press Ctrl+C to stop\n")
+    print("[START] Starting FRA Atlas Server...")
+    print(f"[DATA] Real data loaded: {len(REAL_PARCELS) if 'REAL_PARCELS' in globals() else 0} parcels")
+    print(f"[MAP] Villages: {len(REAL_VILLAGE_DATA) if 'REAL_VILLAGE_DATA' in globals() else 0}")
+    print(f"[INFO] OCR Status: {'Mock OCR (Tesseract not installed)' if not TESSERACT_AVAILABLE else 'Real OCR Available'}")
+    print("\n[START] Server starting at http://localhost:5001")
+    print("[LINKS] Open these in your browser:")
+    print("   * http://localhost:5001/ - API Health Check")
+    print("   * landing.html - Main Landing Page")
+    print("   * index.html - Interactive Atlas")
+    print("   * dashboard.html - Analytics Dashboard")
+    print("   * test_upload.html - OCR Testing")
+    print("\n[STOP] Press Ctrl+C to stop\n")
     
     try:
         app.run(debug=True, port=5001, host='0.0.0.0')
     except KeyboardInterrupt:
-        print("\n👋 Server stopped gracefully")
+        print("\n[STOP] Server stopped gracefully")
     except Exception as e:
-        print(f"❌ Server error: {e}")
+        print(f"[ERROR] Server error: {e}")
 
